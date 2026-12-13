@@ -28,6 +28,7 @@ The reference is the integral of all recorded readings, not a measured refuellin
 | `notebooks/Fuel_Consumption_Analysis.ipynb` | Analysis and discussion |
 | `data/original/VED_DynamicData/` | Weekly VED measurement files |
 | `data/original/VED_Static_Data_ICE&HEV.xlsx` | Vehicle details |
+| `data/collected/` | Own route readings and refuelling receipt figure (see its README) |
 | `outputs/graphs/` | Drive-cycle graph |
 | `outputs/results/` | Result tables (CSV) |
 
