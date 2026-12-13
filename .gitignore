@@ -5,3 +5,5 @@ __pycache__/
 NA-Lab---Final-Projects-03112026-020022pm.pdf
 data/external/opel_corsa/source.zip
 data/external/opel_corsa/raw/
+outputs/jupyter.log
+outputs/notebooks/*.executed.ipynb

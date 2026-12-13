@@ -101,3 +101,13 @@ python3 import_opel_data.py
 ```
 
 Source references, hashes, mapping and field definitions are in `data/collected/provenance.json`; all candidate intervals and exclusion reasons are in `data/external/opel_corsa/interval_audit.csv`. The large original archive and raw CSVs are ignored by Git.
+
+## Desktop GUI
+
+Run the whole workflow from a single window:
+
+```bash
+.venv/bin/python gui/app.py
+```
+
+On Linux, `gui/run_gui.sh` also launches the application using the project venv. Choose **Run full workflow** to run tests, analysis, graphs and notebook execution. The window includes result summaries, graph previews, CSV tables, live logs and individual actions. Downloading/importing the original public data is optional. See [GUI instructions](gui/README.md).
