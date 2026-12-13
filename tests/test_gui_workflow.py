@@ -36,6 +36,18 @@ class GuiWorkflowTests(unittest.TestCase):
 
 
 class GuidedViewTests(unittest.TestCase):
+    def test_card_labels_use_the_card_background(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock,patch
+        from gui.app import FuelApp
+        parent=Mock()
+        parent.cget.return_value='Card.TFrame'
+        with patch('gui.app.ttk.Label') as label:
+            FuelApp.label(SimpleNamespace(),parent,'Supporting text')
+            self.assertEqual(label.call_args.kwargs['style'],'CardBody.TLabel')
+            FuelApp.label(SimpleNamespace(),parent,'Title',heading=True)
+            self.assertEqual(label.call_args.kwargs['style'],'CardHeading.TLabel')
+
     def test_desktop_callbacks_have_callable_handlers(self):
         # Resolve handlers without opening a display, so omitted callbacks are
         # caught even in a headless environment.

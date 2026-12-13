@@ -18,10 +18,12 @@ from gui.workflow import csv_page
 from gui.presentation import (CASE_NAMES, CASE_TEXT, FRIENDLY_COLUMNS,
                               comparison_is_current, read_summary, table_choices)
 
-BG = '#f3f6fa'
-INK = '#172b42'
-MUTED = '#526579'
-BLUE = '#176b91'
+BG = '#f4f7fb'
+SURFACE = '#ffffff'
+INK = '#182c43'
+MUTED = '#5c6f85'
+BLUE = '#176c89'
+LINE = '#dce5ef'
 
 
 def child_options():
@@ -271,7 +273,9 @@ class FuelApp(tk.Tk):
             self.bind_wrapping(widget)
 
     def label(self, parent, text, heading=False, **kwargs):
-        widget = ttk.Label(parent, text=text, style='Heading.TLabel' if heading else 'TLabel', **kwargs)
+        card = str(parent.cget('style')) == 'Card.TFrame'
+        default = ('CardHeading.TLabel' if heading else 'CardBody.TLabel') if card else ('Heading.TLabel' if heading else 'TLabel')
+        widget = ttk.Label(parent, text=text, style=kwargs.pop('style', default), **kwargs)
         widget.pack(anchor='w', pady=(0, 8))
         return widget
 
@@ -285,24 +289,55 @@ class FuelApp(tk.Tk):
         style = ttk.Style(self)
         if 'clam' in style.theme_names():
             style.theme_use('clam')
-        style.configure('.', font=('Sans', 11), foreground=INK)
+        style.configure('.', font=('Sans', 11), foreground=INK, background=BG)
         style.configure('TFrame', background=BG)
         style.configure('TLabel', background=BG, foreground=INK)
         style.configure('Heading.TLabel', font=('Sans', 18, 'bold'))
-        style.configure('Title.TLabel', font=('Sans', 25, 'bold'))
-        style.configure('Number.TLabel', font=('Sans', 25, 'bold'), foreground=BLUE)
-        style.configure('TButton', padding=(14, 9))
-        style.configure('Primary.TButton', background=BLUE, foreground='white')
-        style.map('Primary.TButton', background=[('active', '#125775'), ('disabled', '#acb9c4')])
-        style.configure('TNotebook', background=BG)
-        style.configure('TNotebook.Tab', padding=(22, 10))
-        style.configure('Treeview', rowheight=29, font=('Sans', 10))
-        style.configure('Treeview.Heading', font=('Sans', 10, 'bold'))
+        style.configure('Title.TLabel', font=('Sans', 23, 'bold'))
+        style.configure('Small.TLabel', font=('Sans', 10), foreground=MUTED)
+        style.configure('Card.TFrame', background=SURFACE, borderwidth=1, relief='solid', bordercolor=LINE)
+        style.configure('CardBody.TLabel', background=SURFACE, foreground=MUTED, font=('Sans', 11))
+        style.configure('CardHeading.TLabel', background=SURFACE, foreground=INK, font=('Sans', 18, 'bold'))
+        style.configure('CardCaption.TLabel', background=SURFACE, foreground=BLUE, font=('Sans', 10, 'bold'))
+        style.configure('SimCaption.TLabel', background=SURFACE, foreground='#716095', font=('Sans', 10, 'bold'))
+        style.configure('Number.TLabel', background=SURFACE, font=('Sans', 25, 'bold'), foreground=BLUE)
+        style.configure('TLabelframe', background=SURFACE, bordercolor=LINE, relief='solid', borderwidth=1)
+        style.configure('TLabelframe.Label', background=SURFACE, foreground=MUTED)
+        style.configure('TButton', padding=(16, 10), background=SURFACE, foreground=INK,
+                        bordercolor=LINE, lightcolor=SURFACE, darkcolor=SURFACE,
+                        relief='flat', borderwidth=1, focuscolor=BLUE)
+        style.map('TButton', background=[('disabled', '#eef2f6'), ('active', '#eaf2f7')],
+                  foreground=[('disabled', '#8a99aa')], bordercolor=[('active', '#a9c4d5')])
+        style.configure('Primary.TButton', background=BLUE, foreground=SURFACE,
+                        bordercolor=BLUE, lightcolor=BLUE, darkcolor=BLUE, focuscolor='#8ac8db')
+        style.map('Primary.TButton', background=[('disabled', '#a8bfca'), ('active', '#10546d')],
+                  foreground=[('disabled', '#f4f7fb'), ('active', SURFACE)],
+                  bordercolor=[('disabled', '#a8bfca'), ('active', '#10546d')],
+                  lightcolor=[('active', '#10546d')], darkcolor=[('active', '#10546d')])
+        style.configure('TNotebook', background=BG, borderwidth=0, tabmargins=(0, 0, 0, 8))
+        style.configure('TNotebook.Tab', padding=(22, 11), background='#e8eef5', foreground=MUTED,
+                        borderwidth=0, bordercolor=BG, lightcolor=BG, darkcolor=BG, focuscolor=BLUE)
+        style.map('TNotebook.Tab', background=[('selected', SURFACE), ('active', '#edf3f8')],
+                  foreground=[('selected', BLUE), ('active', INK)],
+                  lightcolor=[('selected', SURFACE)], darkcolor=[('selected', SURFACE)])
+        style.configure('Treeview', rowheight=32, font=('Sans', 10), background=SURFACE,
+                        fieldbackground=SURFACE, bordercolor=LINE, borderwidth=1)
+        style.map('Treeview', background=[('selected', '#deedf5')], foreground=[('selected', INK)])
+        style.configure('Treeview.Heading', font=('Sans', 10, 'bold'), background='#edf2f8',
+                        foreground=MUTED, relief='flat', bordercolor=LINE)
+        style.configure('TCombobox', padding=8, fieldbackground=SURFACE, background=SURFACE,
+                        bordercolor=LINE, arrowcolor=BLUE)
+        style.map('TCombobox', fieldbackground=[('readonly', SURFACE)], foreground=[('readonly', INK)])
+        style.configure('TEntry', fieldbackground=SURFACE, bordercolor=LINE, padding=8)
+        style.configure('TCheckbutton', background=BG)
+        style.map('TCheckbutton', background=[('active', BG)])
+        style.configure('Horizontal.TProgressbar', background=BLUE, troughcolor='#e1eaf2',
+                        bordercolor=BG, lightcolor=BLUE, darkcolor=BLUE)
         self.configure(background=BG)
-        header = ttk.Frame(self, padding=(24, 18, 24, 12))
+        header = ttk.Frame(self, padding=(28, 20, 28, 14))
         header.pack(fill='x')
-        ttk.Label(header, text='How much fuel did the vehicle use?', style='Title.TLabel').pack(anchor='w')
-        self.label(header, 'Explore the readings, calculate litres used, and see how the answer compares.', foreground=MUTED)
+        ttk.Label(header, text='Fuel Route', style='Title.TLabel').pack(anchor='w')
+        self.label(header, 'From vehicle readings to fuel used. Explore the data, the calculation and the answer.', foreground=MUTED)
         self.tabs = ttk.Notebook(self)
         self.tabs.pack(fill='both', expand=True, padx=22)
         self.home = ttk.Frame(self.tabs, padding=22)
@@ -318,32 +353,39 @@ class FuelApp(tk.Tk):
         footer = ttk.Frame(self, padding=(24, 12))
         footer.pack(fill='x')
         self.stop_button = ttk.Button(footer, text='Stop', command=self.stop, state='disabled')
-        self.stop_button.pack(side='right')
         self.progress = ttk.Progressbar(footer, mode='indeterminate', length=100)
-        self.progress.pack(side='right', padx=12)
-        ttk.Label(footer, textvariable=self.status, wraplength=820).pack(side='left')
+        ttk.Label(footer, textvariable=self.status, wraplength=820, style='Small.TLabel').pack(side='left')
 
     def build_home(self):
-        self.label(self.home, 'A simple journey from readings to an answer', heading=True)
-        self.label(self.home, '1. Look at the supplied data     →     2. Calculate fuel     →     3. Explore the answer', foreground=BLUE)
-        cards = ttk.Frame(self.home)
-        cards.pack(fill='x', pady=20)
+        content = ttk.Frame(self.home)
+        content.pack(fill='both', expand=True)
+        self.home.bind('<Configure>', lambda event: content.pack_configure(
+            padx=max(0, (event.width-1140)//2)))
+        self.label(content, 'CHOOSE WHERE TO START', style='Small.TLabel')
+        self.label(content, 'How much fuel did the vehicle use?', heading=True)
+        self.label(content, 'Look at the readings  →  Calculate fuel  →  Explore the answer', foreground=MUTED)
+        cards = ttk.Frame(content)
+        cards.pack(fill='x', pady=(22, 24))
         for i in range(2): cards.columnconfigure(i, weight=1, uniform='home')
-        real = ttk.LabelFrame(cards, text='Real vehicle data', padding=20)
+        real = ttk.Frame(cards, style='Card.TFrame', padding=24)
         real.grid(row=0, column=0, sticky='nsew', padx=(0, 10))
-        self.label(real, 'What did the vehicle use?', heading=True)
-        self.label(real, 'Recorded times, speeds and fuel rates from two real vehicle examples. One includes matching published refill information.', wraplength=430, justify='left')
+        self.label(real, 'REAL VEHICLE DATA', style='CardCaption.TLabel')
+        self.label(real, 'Explore a recorded journey', heading=True)
+        self.label(real, 'See how recorded fuel rates become an estimate of litres used. Compare the Opel result with a matching published refill.', wraplength=430, justify='left')
         self.button(real, 'Explore real data →', lambda: self.tabs.select(self.real), True).pack(anchor='w', pady=(12, 0))
-        sim = ttk.LabelFrame(cards, text='Separate simulated example', padding=20)
+        sim = ttk.Frame(cards, style='Card.TFrame', padding=24)
         sim.grid(row=0, column=1, sticky='nsew', padx=(10, 0))
-        self.label(sim, 'Does the calculation work?', heading=True)
-        self.label(sim, 'An artificial delivery-style route with an exact mathematical answer. It checks the calculation; it is not a real fuel purchase.', wraplength=430, justify='left')
+        self.label(sim, 'SEPARATE SIMULATION', style='SimCaption.TLabel')
+        self.label(sim, 'Check a known answer', heading=True)
+        self.label(sim, 'Try an artificial delivery route with an exact mathematical answer. Check numerical accuracy separately from the real data.', wraplength=430, justify='left')
         self.button(sim, 'Explore simulation →', lambda: self.tabs.select(self.sim)).pack(anchor='w', pady=(12, 0))
-        how = ttk.LabelFrame(self.home, text='The idea in one sentence', padding=18)
-        how.pack(fill='x', pady=8)
-        self.label(how, 'We estimate the small amount of fuel used between each pair of readings, then add all those amounts.', wraplength=980)
-        self.label(how, 'Those small areas are trapezoids. Fuel rate × elapsed time gives litres used.', foreground=MUTED)
-        self.label(self.home, 'The included data is ready to use. Downloads, software checks and Jupyter are available under Tools.', wraplength=970, foreground=MUTED)
+        how = ttk.Frame(content, style='Card.TFrame', padding=22)
+        how.pack(fill='x', pady=(0, 16))
+        self.label(how, 'The idea is simple', heading=True)
+        self.label(how, 'Estimate the fuel used between two readings. Repeat for the journey, then add the amounts.', wraplength=980)
+        self.label(how, 'Fuel rate × elapsed time = fuel used. The small areas we add are trapezoids.', wraplength=980)
+        self.label(content, 'Ready to use — the supplied data is included. Extra options are under Tools.',
+                   wraplength=970, style='Small.TLabel')
 
     def build_real(self):
         row = ttk.Frame(self.real)
@@ -386,9 +428,9 @@ class FuelApp(tk.Tk):
         values = []
         for i in range(3):
             frame.columnconfigure(i, weight=1, uniform='metrics')
-            card = ttk.LabelFrame(frame, padding=16)
+            card = ttk.Frame(frame, padding=18, style='Card.TFrame')
             card.grid(row=0, column=i, sticky='nsew', padx=(0 if i == 0 else 6, 0))
-            title = ttk.Label(card)
+            title = ttk.Label(card, style='CardBody.TLabel')
             title.pack(anchor='w')
             number = ttk.Label(card, text='—', style='Number.TLabel')
             number.pack(anchor='w', pady=10)
@@ -555,8 +597,14 @@ class FuelApp(tk.Tk):
             button.configure(state='disabled' if busy else 'normal')
         self.notebook_toggle.configure(state='disabled' if busy else 'normal')
         self.stop_button.configure(state='normal' if busy else 'disabled')
-        if busy: self.progress.start(12)
-        else: self.progress.stop()
+        if busy:
+            self.stop_button.pack(side='right')
+            self.progress.pack(side='right', padx=12)
+            self.progress.start(12)
+        else:
+            self.progress.stop()
+            self.progress.pack_forget()
+            self.stop_button.pack_forget()
 
     def append_log(self, text):
         self.log.configure(state='normal')
