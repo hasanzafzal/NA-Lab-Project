@@ -6,6 +6,8 @@ Numerical Analysis Lab, Fall 2026, Bahria University, Islamabad.
 
 **Group:** Hasan Zahid, Hashir bin Asad, Hassan Ali
 
+For a plain-language explanation of the problem, real datasets, trapezoid calculations, CSV files and separate simulation, read [Project explained simply](PROJECT_EXPLAINED_SIMPLY.md).
+
 ## What it does
 
 The notebook integrates the recorded fuel rate (L/hr) over time to estimate the fuel used on one trip from the Vehicle Energy Dataset (VED): vehicle 119, trip 1025, 471 readings over about 5.2 minutes. The readings are unevenly spaced, so the trapezoidal rule is applied interval by interval.
@@ -110,4 +112,4 @@ Run the whole workflow from a single window:
 .venv/bin/python gui/app.py
 ```
 
-On Linux, `gui/run_gui.sh` also launches the application using the project venv. Choose **Run full workflow** to run tests, analysis, graphs and notebook execution. The window includes result summaries, graph previews, CSV tables, live logs and individual actions. Downloading/importing the original public data is optional. See [GUI instructions](gui/README.md).
+On Linux, `gui/run_gui.sh` also launches the application using the project venv. Choose **Real data → Calculate real examples**, then explore Answer, Graphs, Data & tables, and How it is calculated. Simulation has its own separate tab and run button. Tools contains checks, downloads, importing and optional notebook execution. Graphs can be zoomed and CSVs paged inside the app. See [GUI instructions](gui/README.md).

@@ -1,33 +1,44 @@
-# Fuel analysis desktop GUI
+# Fuel Route desktop app
 
-From the project root, run:
+Launch from your graphical desktop terminal:
 
 ```bash
-.venv/bin/python gui/app.py
+./gui/run_gui.sh
 ```
 
-On Linux you can also launch the executable `gui/run_gui.sh`. It finds the project and its venv even when launched from another working directory. Run it from your graphical desktop session. Tkinter is required; it is already available in the current project environment.
+Or use `.venv/bin/python gui/app.py`. The launcher finds the project venv even when started from another folder.
 
-Choose **Run full workflow** for tests → analysis → all three graphs → notebook execution. The notebook option is checked initially; uncheck it to run the calculations and graphs without launching a Jupyter kernel. Normal runs use the included CSVs and do not download the large source dataset again.
+## Everyday use
 
-- **Results:** saved totals and an explanation of the three independent cases.
-- **Graphs:** embedded graph previews, with a button to open the full image.
-- **CSV tables:** selectable tables, limited to the first 300 rows to keep the window responsive; open a CSV to inspect all rows.
-- **Activity log:** live output and explicit success/failure status.
-- **Stop current job:** terminates the running job; interrupted jobs can leave partial outputs. Closing the GUI also stops its jobs and Jupyter server.
+1. Open **Real data** and choose the refill comparison or the short VED trip.
+2. Click **Calculate real examples**. This calculates both real cases and their graphs; it does not run the simulation.
+3. Read the **Answer** cards and their plain-language explanation.
+4. Open **Graphs** to view the journey, comparison bars or the first five shaded trapezoids. Fit, zoom, scroll and save images without leaving the app.
+5. Open **Data & tables** to inspect supplied inputs and calculated outputs. Next/Previous browses all rows; Save CSV copy exports the original complete file without changing precision.
+6. Open **How it is calculated** for an explanation using actual recorded values.
 
-Individual controls run the analysis, graphs, tests or notebook. **Execute notebook** runs all cells without opening a browser and saves a separate executed copy under `outputs/notebooks/`; the original notebook is preserved. **Open Jupyter notebook** launches the existing notebook in your browser. Server details are in the ignored local `outputs/jupyter.log`. The server is stopped when you close this GUI.
+**Simulation** is a separate main tab with its own Run simulation button, answers, graphs and tables. It uses generated data and an exact mathematical reference, not purchased fuel.
 
-The optional source controls download the original public dataset, inspect an existing ZIP, and rebuild the converted CSVs. Inspection and conversion are separate steps. Rebuild uses the importer's existing protection against overwriting unrelated collected data. Downloads can be large and require internet access.
+## Occasional tools
 
-You can select another directory containing matching `trip_log.csv` and `refuel.csv` for analysis and graphs. Results are written to the existing output folder. The notebook documents the bundled public data, so uncheck notebook execution when using custom CSVs. Rebuilding public CSVs always targets the project's bundled `data/collected/` folder.
+The **Tools** tab contains software checks, the complete demonstration, downloads/importing, custom comparison-folder selection, Jupyter and the activity log. The main calculation screens stay focused on the data and answer.
 
-The GUI uses the same interpreter that launches it, so launching with `.venv/bin/python` also runs jobs and notebook kernels in that venv. All computations use the existing analysis functions; the desktop layer does not change the numerical method or source values.
+- **Check the project:** run tests, or run the complete demonstration including both real examples and the separate simulation. Notebook execution is an optional checkbox, off by default.
+- **Manage data:** the bundled inputs are ready to use. Download the original public files or choose an existing source ZIP, then rebuild public inputs if needed. Downloads can be large. Choose a custom folder containing matching `trip_log.csv` and `refuel.csv` to run another comparison. The app hides results and graphs belonging to a different folder until you calculate.
+- **Notebook:** open the original notebook in your browser or execute it and save a separate copy under `outputs/notebooks/`. The notebook documents the bundled public examples and does not analyse custom comparison folders.
+- **Activity log:** detailed progress and explicit errors, available when needed. Calculations run in background processes, so you can continue exploring tabs.
+- **Source records:** browse the original published refill history and the interval-selection audit inside the app.
 
-For troubleshooting without opening a window:
+The Stop button cancels a running job. Interrupted jobs may leave partial outputs, so run the calculation again before treating outputs as refreshed. Closing the GUI also stops its job and Jupyter server.
+
+The app uses the existing numerical functions and the launching interpreter. Start it with the project venv. No calculation or dataset values are changed by the interface. Tkinter is required; it is already available in the current environment. Pillow, used for smooth graph sizing, is included in requirements.
+
+For verification without a desktop:
 
 ```bash
+.venv/bin/python gui/workflow.py real
+.venv/bin/python gui/workflow.py simulation
 .venv/bin/python gui/workflow.py all --skip-notebook
 ```
 
-Desktop display and Jupyter kernel launching require local socket access. These cannot be exercised inside the assistant's restricted sandbox; the calculation/plot worker can run there.
+Desktop rendering and Jupyter launching need local socket access, which the assistant's sandbox blocks. The background calculations, generated graphs, CSV pagination and result-loading logic can be checked there.

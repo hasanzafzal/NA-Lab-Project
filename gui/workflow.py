@@ -1,6 +1,8 @@
 """GUI jobs, also executable without a desktop for verification."""
 import argparse
 import csv
+from datetime import datetime, timezone
+import json
 import os
 from pathlib import Path
 import signal
@@ -25,12 +27,41 @@ def preview_csv(path, limit=300):
     return header, records, False
 
 
+def csv_page(path, page=0, size=150):
+    """Return one page and whether another exists, preserving CSV quoting."""
+    if page < 0 or size < 1:
+        raise ValueError('Page must be nonnegative and size positive.')
+    from itertools import islice
+    with Path(path).open(newline='', encoding='utf-8-sig') as stream:
+        reader = csv.reader(stream)
+        header = next(reader, [])
+        rows = list(islice(reader, page * size, (page + 1) * size + 1))
+    return header, rows[:size], len(rows) > size
+
+
 def run_script(script, *args):
     subprocess.run([sys.executable, '-u', str(ROOT / script), *map(str, args)],
                    cwd=ROOT, check=True)
 
 
-def make_plots(collected):
+def trapezoid_example(time_s, rates, target, title):
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    for i in range(len(time_s)-1):
+        ax.fill_between(time_s[i:i+2], rates[i:i+2], alpha=.35,
+                        color='tab:blue' if i % 2 == 0 else 'tab:orange', edgecolor='white')
+    ax.plot(time_s, rates, 'o-', color='#164e63', label='Actual recorded fuel-rate readings')
+    ax.set(xlabel='Elapsed time (seconds)', ylabel='Fuel rate (L/h)', title=title, ylim=(0, None))
+    ax.text(.02, .03, 'Each shaded piece is one trapezoid. Rate × elapsed hours gives litres.',
+            transform=ax.transAxes, fontsize=9)
+    ax.legend(loc='upper right')
+    ax.grid(alpha=.2)
+    fig.tight_layout()
+    fig.savefig(target, dpi=150)
+    plt.close(fig)
+
+
+def make_plots(collected, include_simulation=True):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -52,14 +83,55 @@ def make_plots(collected):
     fig.tight_layout()
     fig.savefig(ROOT/'outputs/graphs/drive_cycle_speed_fuel_rate.png', dpi=150)
     plt.close(fig)
+    trapezoid_example([float(row[0])*3600 for row in rows[:6]],
+                      [float(row[2]) for row in rows[:6]],
+                      ROOT/'outputs/graphs/ved_trapezoids.png',
+                      'VED: the first five trapezoids from real readings')
     comparison = load_route_comparison(collected)
     if comparison is not None:
         plt.close(plot_route_comparison(comparison, ROOT))
+        first_session = comparison['records'][0]['segment']
+        first = [row for row in comparison['records'] if row['segment'] == first_session][:6]
+        trapezoid_example([row['time_s']-first[0]['time_s'] for row in first],
+                          [row['rate_lph'] for row in first],
+                          ROOT/'outputs/graphs/opel_trapezoids.png',
+                          'Refill comparison: first recorded fuel trapezoids')
     else:
         (ROOT/'outputs/graphs/own_route_speed_fuel_rate.png').unlink(missing_ok=True)
+        (ROOT/'outputs/graphs/opel_trapezoids.png').unlink(missing_ok=True)
         print('Route plot skipped: comparison CSVs are empty.', flush=True)
-    plt.close(plot_simulation(analyse_simulation(ROOT), ROOT))
+    if include_simulation:
+        plt.close(plot_simulation(analyse_simulation(ROOT), ROOT))
+    state = ROOT/'outputs/gui_run.json'
+    state.write_text(json.dumps({'collected_dir': str(Path(collected).resolve()),
+                                 'completed_at': datetime.now(timezone.utc).isoformat()}, indent=2)+'\n')
     print('Saved graphs in outputs/graphs.', flush=True)
+
+
+def real_analysis(collected):
+    from fuel_analysis import analyse_ved, load_route_comparison, route_summary_rows, write_route_results
+    fuel, distance, count = analyse_ved(ROOT)
+    print(f'Real VED trip: {count} readings; estimated {fuel:.6f} L over {distance:.3f} km.', flush=True)
+    comparison = load_route_comparison(collected)
+    write_route_results(comparison, ROOT/'outputs/results')
+    if comparison:
+        for row in route_summary_rows(comparison):
+            print(f"{row['quantity']}: {row['value']:.6f} {row['unit']}", flush=True)
+    else:
+        print('No refill comparison available: both input CSVs are empty.', flush=True)
+    make_plots(collected, include_simulation=False)
+
+
+def simulation_analysis():
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from simulated_route import analyse_simulation
+    from plot_simulation import plot_simulation
+    result = analyse_simulation(ROOT)
+    plt.close(plot_simulation(result, ROOT))
+    for row in result['summary']:
+        print(f"{row['quantity']}: {row['value']:.9f} {row['unit']}", flush=True)
 
 
 def execute_notebook():
@@ -91,7 +163,7 @@ def execute_notebook():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['analysis', 'plots', 'tests', 'notebook',
+    parser.add_argument('action', choices=['real', 'simulation', 'analysis', 'plots', 'tests', 'notebook',
                                          'all', 'import', 'download', 'archive'])
     parser.add_argument('--collected-dir', type=Path, default=ROOT/'data/collected')
     parser.add_argument('--archive', type=Path)
@@ -107,6 +179,10 @@ def main():
         print(f'\n--- {stage.upper()} ---', flush=True)
         if stage == 'analysis':
             run_script('fuel_analysis.py', '--collected-dir', args.collected_dir)
+        elif stage == 'real':
+            real_analysis(args.collected_dir)
+        elif stage == 'simulation':
+            simulation_analysis()
         elif stage == 'plots':
             make_plots(args.collected_dir)
         elif stage == 'tests':
