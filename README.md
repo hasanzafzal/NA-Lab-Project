@@ -6,7 +6,7 @@ Numerical Analysis Lab, Fall 2026, Bahria University, Islamabad.
 
 **Group:** Hasan Zahid, Hashir bin Asad, Hassan Ali
 
-For a plain-language explanation of the problem, real datasets, trapezoid calculations, CSV files and separate simulation, read [Project explained simply](PROJECT_EXPLAINED_SIMPLY.md).
+For a plain-language explanation of the problem, real datasets, trapezoid calculations, CSV files, read [Project explained simply](PROJECT_EXPLAINED_SIMPLY.md).
 
 ## What it does
 
@@ -23,10 +23,6 @@ The notebook integrates the recorded fuel rate (L/hr) over time to estimate the 
 
 The primary estimate uses all recorded readings. The stride-5 comparison measures sampling sensitivity; it is not error against purchased fuel. A separate published Opel Corsa dataset now supplies matching telemetry and owner-reported pump-refill records; see below. The error does not fall steadily as more readings are used; section 9 of the notebook explains why.
 
-## Simulated numerical validation
-
-The real VED result is supplemented by a separate **SIMULATED** delivery cycle, generated from declared speed/fuel formulas. Its analytically known fuel total is **0.992 L**; 5-second trapezoidal sampling gives **0.991783908 L**, an error of **0.0217835%**. This validates numerical integration under the model assumptions, not real fuel purchasing. No receipt or purchased-fuel value is fabricated. See `data/simulated/README.md`.
-
 ## Folder layout
 
 | Path | Contents |
@@ -35,7 +31,6 @@ The real VED result is supplemented by a separate **SIMULATED** delivery cycle, 
 | `data/original/VED_DynamicData/` | Weekly VED measurement files |
 | `data/original/VED_Static_Data_ICE&HEV.xlsx` | Vehicle details |
 | `data/collected/` | Converted public Opel telemetry, matching refill and provenance |
-| `data/simulated/` | Explicitly simulated cycle and analytical model metadata |
 | `outputs/graphs/` | Drive-cycle graph |
 | `outputs/results/` | Result tables (CSV) |
 
@@ -58,11 +53,7 @@ For integration and CSV results without installing notebook dependencies:
 python3 fuel_analysis.py
 ```
 
-This runs the VED analysis, the published Opel pump-refill comparison and the separate simulated validation. The converted Opel CSVs are included, so normal runs need no download. To display the simulated-route graph after installing the project requirements:
-
-```bash
-python3 plot_simulation.py
-```
+This runs the VED analysis and the published Opel pump-refill comparison. The converted Opel CSVs are included, so normal runs need no download.
 
 Input validation and numerical checks:
 
@@ -112,4 +103,4 @@ Run the whole workflow from a single window:
 .venv/bin/python gui/app.py
 ```
 
-On Linux, `gui/run_gui.sh` also launches the application using the project venv. Choose **Real data → Calculate real examples**, then explore Answer, Graphs, Data & tables, and How it is calculated. Simulation has its own separate tab and run button. Tools contains checks, downloads, importing and optional notebook execution. Graphs can be zoomed and CSVs paged inside the app. See [GUI instructions](gui/README.md).
+On Linux, `gui/run_gui.sh` also launches the application using the project venv. Choose **Real data → Calculate real examples**, then explore Answer, Graphs, Data & tables, and How it is calculated. Tools contains checks, downloads, importing and optional notebook execution. Graphs can be zoomed and CSVs paged inside the app. See [GUI instructions](gui/README.md).

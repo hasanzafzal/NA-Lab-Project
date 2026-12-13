@@ -321,12 +321,6 @@ def main():
             print(comparison["provenance"].get("coverage_note", "Check source coverage."))
         else:
             print("Check complete fill-to-fill coverage and every declared engine-off boundary.")
-    # Separate from both VED and the measured route. Never invent a refill record.
-    from simulated_route import analyse_simulation
-    simulation = analyse_simulation(ROOT)
-    print("\nSIMULATED validation — not actual fuel purchased:")
-    for row in simulation["summary"]:
-        print(f"{row['quantity']}: {row['value']:.9f} {row['unit']}")
 
 
 if __name__ == "__main__":

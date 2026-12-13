@@ -299,7 +299,6 @@ class FuelApp(tk.Tk):
         style.configure('CardBody.TLabel', background=SURFACE, foreground=MUTED, font=('Sans', 11))
         style.configure('CardHeading.TLabel', background=SURFACE, foreground=INK, font=('Sans', 18, 'bold'))
         style.configure('CardCaption.TLabel', background=SURFACE, foreground=BLUE, font=('Sans', 10, 'bold'))
-        style.configure('SimCaption.TLabel', background=SURFACE, foreground='#716095', font=('Sans', 10, 'bold'))
         style.configure('Number.TLabel', background=SURFACE, font=('Sans', 25, 'bold'), foreground=BLUE)
         style.configure('TLabelframe', background=SURFACE, bordercolor=LINE, relief='solid', borderwidth=1)
         style.configure('TLabelframe.Label', background=SURFACE, foreground=MUTED)
@@ -342,13 +341,11 @@ class FuelApp(tk.Tk):
         self.tabs.pack(fill='both', expand=True, padx=22)
         self.home = ttk.Frame(self.tabs, padding=22)
         self.real = ttk.Frame(self.tabs, padding=18)
-        self.sim = ttk.Frame(self.tabs, padding=18)
         self.tools = ttk.Frame(self.tabs, padding=18)
-        for frame, text in [(self.home, 'Start'), (self.real, 'Real data'), (self.sim, 'Simulation'), (self.tools, 'Tools')]:
+        for frame, text in [(self.home, 'Start'), (self.real, 'Real data'), (self.tools, 'Tools')]:
             self.tabs.add(frame, text=text)
         self.build_home()
         self.build_real()
-        self.build_simulation()
         self.build_tools()
         footer = ttk.Frame(self, padding=(24, 12))
         footer.pack(fill='x')
@@ -369,16 +366,16 @@ class FuelApp(tk.Tk):
         for i in range(2): cards.columnconfigure(i, weight=1, uniform='home')
         real = ttk.Frame(cards, style='Card.TFrame', padding=24)
         real.grid(row=0, column=0, sticky='nsew', padx=(0, 10))
-        self.label(real, 'REAL VEHICLE DATA', style='CardCaption.TLabel')
-        self.label(real, 'Explore a recorded journey', heading=True)
+        self.label(real, 'REAL DATA · OPEL', style='CardCaption.TLabel')
+        self.label(real, 'Compare with a refill', heading=True)
         self.label(real, 'See how recorded fuel rates become an estimate of litres used. Compare the Opel result with a matching published refill.', wraplength=430, justify='left')
-        self.button(real, 'Explore real data →', lambda: self.tabs.select(self.real), True).pack(anchor='w', pady=(12, 0))
-        sim = ttk.Frame(cards, style='Card.TFrame', padding=24)
-        sim.grid(row=0, column=1, sticky='nsew', padx=(10, 0))
-        self.label(sim, 'SEPARATE SIMULATION', style='SimCaption.TLabel')
-        self.label(sim, 'Check a known answer', heading=True)
-        self.label(sim, 'Try an artificial delivery route with an exact mathematical answer. Check numerical accuracy separately from the real data.', wraplength=430, justify='left')
-        self.button(sim, 'Explore simulation →', lambda: self.tabs.select(self.sim)).pack(anchor='w', pady=(12, 0))
+        self.button(real, 'Explore Opel data →', lambda: self.select_example('opel'), True).pack(anchor='w', pady=(12, 0))
+        ved = ttk.Frame(cards, style='Card.TFrame', padding=24)
+        ved.grid(row=0, column=1, sticky='nsew', padx=(10, 0))
+        self.label(ved, 'REAL DATA · VED', style='CardCaption.TLabel')
+        self.label(ved, 'Explore a short vehicle trip', heading=True)
+        self.label(ved, 'Use 471 recorded readings to estimate fuel and distance for a 5.2-minute trip. See the individual trapezoid contributions.', wraplength=430, justify='left')
+        self.button(ved, 'Explore VED data →', lambda: self.select_example('ved')).pack(anchor='w', pady=(12, 0))
         how = ttk.Frame(content, style='Card.TFrame', padding=22)
         how.pack(fill='x', pady=(0, 16))
         self.label(how, 'The idea is simple', heading=True)
@@ -437,25 +434,6 @@ class FuelApp(tk.Tk):
             values.append((title, number))
         return values
 
-    def build_simulation(self):
-        row = ttk.Frame(self.sim)
-        row.pack(fill='x')
-        ttk.Label(row, text='A separate, artificial delivery route', style='Heading.TLabel').pack(side='left')
-        self.button(row, 'Run simulation', lambda: self.run('simulation'), True).pack(side='right')
-        self.label(self.sim, 'Generated readings, not a real vehicle or purchase. The exact answer is known, so we can check numerical accuracy.', wraplength=1030, foreground=MUTED)
-        self.sim_tabs = ttk.Notebook(self.sim)
-        self.sim_tabs.pack(fill='both', expand=True, pady=(10, 0))
-        answer = ttk.Frame(self.sim_tabs, padding=18)
-        self.sim_graphs = GraphView(self.sim_tabs)
-        self.sim_tables = TableView(self.sim_tabs)
-        for frame, name in [(answer, 'Answer'), (self.sim_graphs, 'Graphs'), (self.sim_tables, 'Data & tables')]:
-            self.sim_tabs.add(frame, text=name)
-        self.sim_answer = answer
-        self.sim_values = self.metric_cards(answer)
-        self.label(answer, 'Four driving legs with idling stops make a 20-minute cycle. We generate readings every 5 seconds, then use the same trapezoidal calculation as for real data.', wraplength=970)
-        self.label(answer, 'The exact total comes from integrating the declared mathematical formulas. It is independent of the sampled trapezoid estimate.', wraplength=970, foreground=MUTED)
-        self.label(answer, 'Shorter sample intervals reduce the numerical error in this controlled model. Simulation values never feed into either real-data result.', wraplength=970, foreground=MUTED)
-        ttk.Button(answer, text='See the simulated route and error graph →', command=lambda: self.sim_tabs.select(self.sim_graphs)).pack(anchor='w', pady=20)
 
     def build_tools(self):
         tabs = ttk.Notebook(self.tools)
@@ -483,7 +461,7 @@ class FuelApp(tk.Tk):
         self.notebook_toggle = ttk.Checkbutton(checks, text='Also execute the Jupyter notebook (takes longer)', variable=self.include_notebook)
         self.notebook_toggle.pack(anchor='w', pady=12)
         self.button(checks, 'Run complete demonstration', lambda: self.run('all')).pack(anchor='w')
-        self.label(checks, 'This checks the code, calculates both real examples, generates graphs and runs the separate simulation.', wraplength=970, foreground=MUTED)
+        self.label(checks, 'This checks the code, calculates both real examples and generates their graphs.', wraplength=970, foreground=MUTED)
         self.label(data, 'Your supplied data is ready', heading=True)
         self.label(data, 'Normal calculations need no download. Use these options only to get the original public files again or rebuild the converted inputs.', wraplength=970)
         row = ttk.Frame(data)
@@ -494,7 +472,7 @@ class FuelApp(tk.Tk):
             self.button(row, text, command).pack(side='left', padx=(0, 8))
         self.label(data, 'Downloads can be large. After downloading or choosing a ZIP, use Rebuild public inputs to convert the original files.', wraplength=970, foreground=MUTED)
         self.label(data, 'Use another matching readings/refill folder', heading=True)
-        self.label(data, 'The folder must contain trip_log.csv and refuel.csv for the same period. This affects the real refill comparison; VED and simulation stay separate.', wraplength=970)
+        self.label(data, 'The folder must contain trip_log.csv and refuel.csv for the same period. This affects the refill comparison; the VED trip stays separate.', wraplength=970)
         row = ttk.Frame(data)
         row.pack(fill='x', pady=10)
         self.folder_entry = ttk.Entry(row, textvariable=self.collected)
@@ -510,6 +488,11 @@ class FuelApp(tk.Tk):
         self.log = ScrolledText(activity, wrap='word', font=('Monospace', 10), state='disabled')
         self.log.pack(fill='both', expand=True)
 
+    def select_example(self, case):
+        self.case_choice.set(CASE_NAMES[case])
+        self.refresh_real()
+        self.tabs.select(self.real)
+
     def selected_case(self):
         return next((key for key, value in CASE_NAMES.items() if value == self.case_choice.get()), 'opel')
 
@@ -521,16 +504,6 @@ class FuelApp(tk.Tk):
     def refresh(self):
         self.refresh_real()
         self.source_tables.show()
-        try:
-            values = read_summary(ROOT/'outputs/results/simulated_fuel_validation.csv')
-            numbers = [values.get(key) for key in ['Simulated trapezoidal fuel estimate (5 s samples)',
-                       'Simulated analytical fuel reference', 'Simulated fuel relative numerical error']]
-            self.fill_cards(self.sim_values, [(label, f'{value[0]:.6f} {value[1]}' if value else '—')
-                                             for label, value in zip(['Estimated fuel', 'Exact model answer', 'Numerical error'], numbers)])
-        except (OSError, ValueError, KeyError) as error:
-            self.append_log(f'Cannot load simulation results: {error}\n')
-        self.sim_graphs.set_paths({'Simulated route and numerical error': ROOT/'outputs/graphs/simulated_delivery_route.png'})
-        self.sim_tables.set_files(table_choices('simulation', self.collected.get()))
 
     def refresh_real(self):
         case = self.selected_case()
@@ -623,7 +596,7 @@ class FuelApp(tk.Tk):
         if archive: args.extend(['--archive', str(archive)])
         self.set_busy(True)
         self.stopped = False
-        names = {'real': 'Calculating the real examples', 'simulation': 'Running the separate simulation',
+        names = {'real': 'Calculating the real examples',
                  'tests': 'Checking the project', 'all': 'Running the complete demonstration',
                  'notebook': 'Executing the notebook', 'download': 'Downloading the public source',
                  'archive': 'Inspecting the source ZIP', 'import': 'Rebuilding public input files'}
@@ -668,9 +641,8 @@ class FuelApp(tk.Tk):
                 else:
                     text = {
                         'real': 'Done. Real-data answers, graphs and tables are ready.',
-                        'simulation': 'Done. The separate simulation results are ready.',
                         'tests': 'Software checks passed. Your data and answers were not recalculated.',
-                        'all': 'Complete demonstration passed. Real and simulated results are ready.',
+                        'all': 'Complete demonstration passed. VED and Opel results are ready.',
                         'download': 'Source downloaded. Use Rebuild public inputs to convert it.',
                         'archive': 'Source ZIP inspected. Use Rebuild public inputs to convert it.',
                         'import': 'Public inputs rebuilt. Calculate real examples to refresh the graphs.',
@@ -685,9 +657,6 @@ class FuelApp(tk.Tk):
                     if action in {'real', 'all'}:
                         self.tabs.select(self.real)
                         self.real_tabs.select(self.answer)
-                    elif action == 'simulation':
-                        self.tabs.select(self.sim)
-                        self.sim_tabs.select(self.sim_answer)
         self.after(100, self.poll_events)
 
     def stop(self):

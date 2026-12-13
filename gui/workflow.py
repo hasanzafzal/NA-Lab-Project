@@ -61,14 +61,12 @@ def trapezoid_example(time_s, rates, target, title):
     plt.close(fig)
 
 
-def make_plots(collected, include_simulation=True):
+def make_plots(collected):
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     from fuel_analysis import analyse_ved, load_route_comparison
-    from simulated_route import analyse_simulation
     from plot_actual_comparison import plot_route_comparison
-    from plot_simulation import plot_simulation
 
     analyse_ved(ROOT)
     _, rows, _ = preview_csv(ROOT/'outputs/results/fuel_consumption_data_table.csv', limit=1000)
@@ -100,8 +98,6 @@ def make_plots(collected, include_simulation=True):
         (ROOT/'outputs/graphs/own_route_speed_fuel_rate.png').unlink(missing_ok=True)
         (ROOT/'outputs/graphs/opel_trapezoids.png').unlink(missing_ok=True)
         print('Route plot skipped: comparison CSVs are empty.', flush=True)
-    if include_simulation:
-        plt.close(plot_simulation(analyse_simulation(ROOT), ROOT))
     state = ROOT/'outputs/gui_run.json'
     state.write_text(json.dumps({'collected_dir': str(Path(collected).resolve()),
                                  'completed_at': datetime.now(timezone.utc).isoformat()}, indent=2)+'\n')
@@ -119,19 +115,7 @@ def real_analysis(collected):
             print(f"{row['quantity']}: {row['value']:.6f} {row['unit']}", flush=True)
     else:
         print('No refill comparison available: both input CSVs are empty.', flush=True)
-    make_plots(collected, include_simulation=False)
-
-
-def simulation_analysis():
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    from simulated_route import analyse_simulation
-    from plot_simulation import plot_simulation
-    result = analyse_simulation(ROOT)
-    plt.close(plot_simulation(result, ROOT))
-    for row in result['summary']:
-        print(f"{row['quantity']}: {row['value']:.9f} {row['unit']}", flush=True)
+    make_plots(collected)
 
 
 def execute_notebook():
@@ -163,7 +147,7 @@ def execute_notebook():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['real', 'simulation', 'analysis', 'plots', 'tests', 'notebook',
+    parser.add_argument('action', choices=['real', 'analysis', 'plots', 'tests', 'notebook',
                                          'all', 'import', 'download', 'archive'])
     parser.add_argument('--collected-dir', type=Path, default=ROOT/'data/collected')
     parser.add_argument('--archive', type=Path)
@@ -181,8 +165,6 @@ def main():
             run_script('fuel_analysis.py', '--collected-dir', args.collected_dir)
         elif stage == 'real':
             real_analysis(args.collected_dir)
-        elif stage == 'simulation':
-            simulation_analysis()
         elif stage == 'plots':
             make_plots(args.collected_dir)
         elif stage == 'tests':

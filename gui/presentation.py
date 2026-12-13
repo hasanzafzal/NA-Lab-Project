@@ -43,14 +43,10 @@ FRIENDLY_COLUMNS = {
     'fuel_rate_lph': 'Fuel rate (L/h)', 'quantity': 'What we measured',
     'value': 'Result', 'unit': 'Unit', 'litres_to_refill': 'Published refill (L)',
     'distance_km': 'Reported distance (km)', 'date': 'Refill date',
-    'source_reference': 'Published record reference', 'phase': 'Driving or idling',
-    'step_s': 'Seconds between samples', 'samples': 'Number of readings',
-    'estimate_L': 'Estimated fuel (L)', 'fuel_estimate_l': 'Estimated fuel (L)',
+    'source_reference': 'Published record reference', 'samples': 'Number of readings',
+    'estimate_L': 'Estimated fuel (L)',
     'absolute_difference_L': 'Difference from all readings (L)',
     'relative_difference_percent': 'Difference (%)',
-    'absolute_numerical_error_l': 'Numerical error (L)',
-    'relative_numerical_error_percent': 'Numerical error (%)',
-    'analytical_reference_l': 'Exact model fuel (L)',
     'Time (h)': 'Elapsed time (hours)', 'Vehicle Speed[km/h]': 'Speed (km/h)',
     'Fuel Rate[L/hr]': 'Fuel rate (L/h)', 'Interval (h)': 'Time since last reading (hours)',
 }
@@ -77,8 +73,4 @@ def table_choices(case, collected):
             '2. Fuel and distance (result)': (results/'fuel_consumption_results.csv', 'Totals calculated using all 471 readings from vehicle 119, trip 1025.'),
             '3. What changes with fewer readings?': (results/'trapezoidal_convergence.csv', 'Stride 5 keeps every fifth reading, plus endpoints. Differences are relative to all readings, not a purchase receipt.'),
         }
-    return {
-        '1. Generated readings': (ROOT/'data/simulated/drive_cycle.csv', 'Artificial readings generated from our declared mathematical model. These were not recorded from a vehicle.'),
-        '2. Estimate vs exact answer': (results/'simulated_fuel_validation.csv', 'The exact reference comes from the mathematical formulas, not a pump purchase.'),
-        '3. Try shorter sampling intervals': (results/'simulated_convergence.csv', 'This table shows numerical error against the exact model answer as sampling becomes finer.'),
-    }
+    raise ValueError(f'Unknown real-data case: {case}')

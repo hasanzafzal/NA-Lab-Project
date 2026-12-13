@@ -1,6 +1,6 @@
 # Our fuel project, explained simply
 
-Read this in order. We explain the real data first. The simulated example comes last and stays separate.
+Read this in order. Our project uses two real vehicle datasets: VED for a short recorded trip and Opel for a matching published refill comparison.
 
 **1. What is our assigned problem?**
 
@@ -14,7 +14,7 @@ In everyday words:
 
 A “drive cycle” means the changing pattern of driving, stopping and idling during a journey.
 
-Our implementation uses two real vehicle examples. The VED example is one short trip. The Opel example spans several journeys between published refills. Neither is independently established as a delivery route. The simulated example at the end represents a delivery-style cycle.
+Our implementation uses two real vehicle examples. The VED example is one short trip. The Opel example spans several journeys between published refills. Neither is independently established as a delivery route.
 
 **2. What information does a computer need?**
 
@@ -395,7 +395,7 @@ Important columns in `refuel.csv`:
 
 | File | Purpose |
 |---|---|
-| `fuel_analysis.py` | Main real-data validation, trapezoidal integration and comparison functions; also calls the separate simulation when run as a script |
+| `fuel_analysis.py` | Main real-data validation, trapezoidal integration and comparison functions |
 | `download_public_dataset.py` | Downloads or inspects the public source archive; it does not by itself complete conversion |
 | `import_opel_data.py` | Checks source intervals, maps refill records and creates converted inputs with provenance |
 | `plot_actual_comparison.py` | Draws the real Opel speed/rate and refill-comparison graph |
@@ -414,7 +414,7 @@ Launch the GUI from the project folder:
 ./gui/run_gui.sh
 ```
 
-Open **Real data** and click **Calculate real examples**. This calculates the two real cases and their graphs. Simulation has its own separate tab and button. In **Tools → Check the project**, you can also run the complete demonstration and optionally execute the notebook. For custom comparison CSVs, leave notebook execution unchecked because the notebook documents the bundled public datasets.
+Open **Real data** and click **Calculate real examples**. This calculates the two real cases and their graphs. In **Tools → Check the project**, you can also run the complete demonstration and optionally execute the notebook. For custom comparison CSVs, leave notebook execution unchecked because the notebook documents the bundled public datasets.
 
 Demonstrate in this order:
 
@@ -431,81 +431,11 @@ A simple way to explain the real-data work:
 
 ---
 
-**18. FINALLY: the separate SIMULATED example**
-
-Everything in this section is generated from our own declared teaching formulas. It is not recorded vehicle data and has no pump receipt.
-
-**Why include it?**
-
-For the real datasets, we do not know the exact continuous fuel consumption at every instant. A pump comparison also includes real-world uncertainty. We therefore create a mathematical example whose exact integral we can calculate independently.
-
-Then we ask:
-
-> Can our trapezoidal calculation get close to that exact mathematical answer?
-
-**What did we generate?**
-
-A 20-minute delivery-style cycle with:
-
-- Four driving legs, each lasting 240 seconds.
-- A 60-second engine-on idle period after each leg.
-- A declared speed formula that rises and falls during each leg.
-- A declared fuel-rate formula related to that simulated speed.
-- Readings every 5 seconds, including the driving/idling boundaries.
-
-For a driving leg, `u` is elapsed leg time divided by 240:
-
-```text
-Simulated speed:     v = 4 × 40 × u × (1 - u)        km/h
-Simulated fuel rate: q = 0.8 + 0.07 × v + 0.001 × v² L/h
-At idle:             v = 0 km/h, q = 0.8 L/h
-```
-
-These are assumptions for a controlled example, not a calibrated model of the real VED or Opel vehicle.
-
-**Where do trapezoids work here?**
-
-They work on pairs of generated time/fuel-rate readings, using exactly the same integration function as the real-data calculations.
-
-| Simulation result | Value |
-|---|---:|
-| Exact integral of our declared model | **0.992 L** |
-| Trapezoidal estimate using 5-second samples | **0.991783908 L** |
-| Absolute numerical error | **0.000216092 L** |
-| Relative numerical error | **0.0217835%** |
-
-The exact 0.992 L comes from integrating the declared formulas mathematically. It is not a pump purchase and is not obtained by relabelling the trapezoid estimate.
-
-We also try different sample intervals:
-
-| Sampling interval | Fuel estimate | Numerical error |
-|---|---:|---:|
-| 60 seconds | 0.960000 L | 3.225806% |
-| 30 seconds | 0.984167 L | 0.789651% |
-| 15 seconds | 0.990052 L | 0.196363% |
-| 5 seconds | 0.991784 L | 0.021783% |
-| 1 second | 0.991991 L | 0.000871% |
-
-**What we found:** finer sampling reduces the numerical error for this controlled model.
-
-**Which simulation files do what?**
-
-| File | Purpose |
-|---|---|
-| `simulated_route.py` | Defines the artificial cycle, generates samples and calculates its exact reference totals |
-| `data/simulated/drive_cycle.csv` | Generated time, speed, fuel-rate and phase readings; 241 rows at 5-second sampling |
-| `data/simulated/model.json` | Declared formulas, parameters, units and exact reference totals |
-| `outputs/results/simulated_fuel_validation.csv` | Simulated fuel/distance estimates, exact references and numerical errors |
-| `outputs/results/simulated_convergence.csv` | How numerical error changes with the sampling interval |
-| `plot_simulation.py` | Creates the simulation graph |
-| `outputs/graphs/simulated_delivery_route.png` | Simulated speed/rate plots and numerical-error graph |
-
-The simulation does not feed values into either real-data estimate. It does not supply a missing receipt or prove the real vehicle model is accurate.
-
-Our three separate findings are:
+**18. Our two real-data findings**
 
 | Case | What we supplied | What we obtained | What it demonstrates |
 |---|---|---|---|
-| Real VED trip | Recorded times, speeds and fuel rates | 0.565476 L over 3.206 km | Integration of real recorded data |
-| Real public Opel interval | Logged model-derived rates plus matching published refill | 35.510696 L versus 36.22 L, a 1.958321% difference | Comparison with published real-world pump information |
-| Simulated cycle | Generated readings plus an independently calculated exact model integral | 0.991784 L versus exact 0.992 L | Numerical accuracy against a known mathematical answer |
+| Real VED trip | Recorded times, speeds and fuel rates | 0.565476 L over 3.206 km | Integration of recorded vehicle data |
+| Public Opel interval | Logged model-derived rates plus a matching published refill | 35.510696 L versus 36.22 L, a 1.958321% difference | Comparison with published pump-refill information |
+
+Both cases use the composite trapezoidal rule. Their readings and totals are kept separate. The VED sampling table compares different selections of the same recorded readings; it is not an exact-error test. The Opel discrepancy includes model, logging and refill uncertainty rather than numerical integration error alone.

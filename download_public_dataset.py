@@ -109,7 +109,7 @@ def main():
             print(f"\n{file['path']}: {file['rows']} rows")
             print(', '.join(file['columns']))
     print(f"\nInventory: {args.output_dir / 'inventory.json'}")
-    print('Existing VED, simulated and collected datasets have not been changed.')
+    print('Existing VED and collected datasets have not been changed.')
 
 
 if __name__ == '__main__':
