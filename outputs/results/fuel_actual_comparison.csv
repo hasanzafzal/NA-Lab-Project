@@ -1,0 +1,11 @@
+quantity,value,unit
+Estimated fuel (all route readings),35.510696199991074,L
+Published pump-refill volume,36.22,L
+Signed difference (estimate minus refill),-0.7093038000089251,L
+Absolute difference,0.7093038000089251,L
+Relative difference,1.9583208172526925,%
+Distance from speed integral,622.4108375808273,km
+Source-reported distance between refills,622.4,km
+Distance difference,0.001741256559662951,%
+Largest within-segment sampling gap,1.3452380001544952,s
+Unobserved between-session time excluded (not verified engine-off),3706014.3756729993,s

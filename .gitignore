@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .ipynb_checkpoints/
 NA-Lab---Final-Projects-03112026-020022pm.pdf
+data/external/opel_corsa/source.zip
+data/external/opel_corsa/raw/

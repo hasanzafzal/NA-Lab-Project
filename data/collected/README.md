@@ -1,55 +1,20 @@
-# Collecting data for the actual-fuel comparison
+# Published Opel telemetry and matching refill
 
-Fill in the two CSV files in this folder with real readings, then run the notebook again.
+These files contain converted public records, not measurements collected by our group. Source: Pedro Cuisinier (pedro2025), https://www.kaggle.com/datasets/pedro2025/obd2-panel-opel-2012.
 
-## Procedure
+Selected period: 2025-09-22 to 2025-11-04; telemetry tank 9, refill ID 11 (source row Lp 9); 34,038 readings in 24 logging sessions. `trip_log.csv` retains every selected reading and adds source timestamp, session, row number and original corrected-rate value for traceability. No selected samples are dropped or interpolated.
 
-1. Fill the tank until the pump nozzle clicks off. Note the odometer reading.
-2. Drive the delivery route and log readings until you are back at the pump.
-3. Fill the tank again the same way, ideally at the same pump. The litres added are the actual fuel used. Keep the receipt.
+- `time_s`: elapsed seconds from the first recorded timestamp.
+- `segment`: actual logging-session boundary; gaps are unobserved, not verified engine-off. Integrate separately within each session.
+- `fuel_rate_lph`: source `REAL_FUEL_USAGE_ML_MIN` multiplied by 0.06. This is a MAF estimate with STFT/LTFT corrections, not a directly measured flow rate.
+- `uncorrected_fuel_rate_lph`: original uncorrected MAF rate converted with the same units.
+- `refuel.csv`: closing date, genuine published `Refueling` volume (36.22 L), source-reported distance (622.4 km), and public record reference. Absolute odometers and receipt number are blank because the source does not supply them.
+- `provenance.json`: source definitions, selection rule, hashes and limitations. Loader verifies converted CSV hashes to prevent accidentally using stale provenance.
 
-Log **all** driving and idling between the two fills, including the drive from and to the pump. Choose a long route: pump cut-off varies from fill to fill, so a few litres or less gives a large error.
+Run `python3 fuel_analysis.py`, or Run All in the notebook. To rebuild from original downloaded files, run `python3 import_opel_data.py`. Imported fuel is 35.510696 L; observed difference is 1.958321% of published pump litres. Complete driving/idling coverage is not independently verified. Distance agreement is only a consistency check; receipt images are not included. This spans multiple journeys, not a confirmed delivery run.
 
-## `trip_log.csv`, one row per reading
+## Replacing with your own collection
 
-| Column | What to enter |
-|---|---|
-| `segment` | 1 for the first stretch. Add 1 each time you restart after switching the engine off |
-| `time_s` | Seconds since logging began |
-| `speed_kmh` | Speed from GPS or OBD-II |
-| `fuel_rate_lph` | Fuel rate in L/h, if the device shows it |
-| `fuel_economy_l_per_100km` | Only if there is no L/h value. Leave `fuel_rate_lph` blank |
+Use a separate directory and the CLI `--help` options. Record all driving and idling between two full refills and retain the closing pump receipt. Core log columns are `segment,time_s,speed_kmh,fuel_rate_lph,fuel_economy_l_per_100km`; use direct L/h at idle. Timestamps must be globally increasing and segments need at least two samples. Manual segment breaks declare genuine engine-off periods only.
 
-When the vehicle is stationary, L/100 km has no meaning, so enter `fuel_rate_lph` for those rows.
-
-If an OBD-II reader gives only mass air flow (MAF, g/s), a petrol engine's fuel rate is approximately `MAF * 3600 / (14.7 * 745)` L/h. This does not work for diesel.
-
-## `refuel.csv`, one row
-
-Date, litres added at the second fill, both odometer readings and the receipt number.
-
-
-## Validation and running
-
-Keep `time_s` strictly increasing across the entire log; do not reset it when
-starting a new segment. Each segment needs at least two readings, including
-its engine-on boundaries. Use segment breaks only for genuine engine-off
-periods, not for missing measurements while the engine is running.
-
-Supply finite, nonnegative speeds and fuel readings. A recorded zero fuel
-rate is kept as zero. Positive refill litres, increasing odometers, an ISO
-date (`YYYY-MM-DD`) and a receipt reference are required. Both CSVs must
-cover the same full-to-full period. Do not compare your receipt with the
-unrelated VED trip, and do not use a vehicle's cumulative average L/100 km
-as instantaneous fuel consumption.
-
-Run `python3 fuel_analysis.py` from the repository root, or Run All in the
-notebook. The comparison uses all route readings and reports both fuel and
-speed/odometer distance differences, plus sampling gaps. A large distance
-difference or sampling gap calls for inspecting coverage; the code does
-not prove that every engine-on moment was logged. Full-to-full pump
-repeatability also contributes to the observed fuel difference.
-
-The files currently contain headers only. Until measured readings and a
-matching refill record are entered, the result stays **pending**. Synthetic
-values in unit tests are strictly software checks, not project measurements.
+Refill fields are `date,litres_to_refill,odometer_start_km,odometer_end_km,receipt_number`. The loader also accepts a source-reported positive `distance_km` instead of absolute odometers, and a `source_reference` instead of a receipt number. Never invent missing identifiers or odometers. Do not reuse the public-data provenance for a different collection.

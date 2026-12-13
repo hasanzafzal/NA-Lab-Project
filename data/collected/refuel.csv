@@ -1,1 +1,2 @@
-date,litres_to_refill,odometer_start_km,odometer_end_km,receipt_number
+date,litres_to_refill,odometer_start_km,odometer_end_km,receipt_number,distance_km,source_reference
+2025-11-04,36.22,,,,622.4,refueling_history.csv:Lp=9;Segment_id=11

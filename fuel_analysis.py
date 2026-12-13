@@ -2,6 +2,8 @@
 
 import argparse
 import csv
+import hashlib
+import json
 import math
 from datetime import date
 from pathlib import Path
@@ -10,6 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 LOG_COLUMNS = {"segment", "time_s", "speed_kmh", "fuel_rate_lph", "fuel_economy_l_per_100km"}
 REFUEL_COLUMNS = {"date", "litres_to_refill", "odometer_start_km", "odometer_end_km", "receipt_number"}
+REFUEL_CORE_COLUMNS = {"date", "litres_to_refill"}
 
 
 def finite_number(value, label, minimum=None):
@@ -71,11 +74,12 @@ def read_records(path, required):
     return rows
 
 
-def prepare_route(log_rows, refuel_rows):
+def prepare_route(log_rows, refuel_rows, *, gap_interpretation="declared_engine_off"):
     """Validate one complete full-tank-to-full-tank period, then compare totals.
 
-    Segment boundaries declare engine-off time. Samples must stay in logging
-    order; sorting could conceal interleaved segments or a timestamp reset.
+    Segment boundaries exclude gaps. Their interpretation is either declared
+    engine-off time or unobserved logging gaps, depending on provenance.
+    Samples stay in logging order so timestamp resets cannot be concealed.
     """
     if not log_rows and not refuel_rows:
         return None
@@ -83,22 +87,38 @@ def prepare_route(log_rows, refuel_rows):
         raise ValueError("Provide BOTH route readings and the matching refill record.")
     if len(refuel_rows) != 1:
         raise ValueError("refuel.csv needs exactly one refill record for this route.")
+    if gap_interpretation not in {"declared_engine_off", "unobserved_logging_gaps"}:
+        raise ValueError("Unknown interpretation of between-session gaps.")
     refuel = refuel_rows[0]
-    if not REFUEL_COLUMNS <= refuel.keys():
+    if not REFUEL_CORE_COLUMNS <= refuel.keys():
         raise ValueError("The refill record is missing required fields.")
     litres = finite_number(refuel["litres_to_refill"], "litres_to_refill", 0)
     if litres == 0:
         raise ValueError("litres_to_refill must be positive.")
-    start = finite_number(refuel["odometer_start_km"], "odometer_start_km", 0)
-    end = finite_number(refuel["odometer_end_km"], "odometer_end_km", 0)
-    if end <= start:
-        raise ValueError("The final odometer reading must exceed the initial reading.")
+    def supplied(key):
+        return refuel.get(key) is not None and str(refuel[key]).strip() != ""
+    if supplied("odometer_start_km") or supplied("odometer_end_km"):
+        start = finite_number(refuel.get("odometer_start_km"), "odometer_start_km", 0)
+        end = finite_number(refuel.get("odometer_end_km"), "odometer_end_km", 0)
+        if end <= start:
+            raise ValueError("The final odometer reading must exceed the initial reading.")
+        reference_distance = end - start
+        distance_kind = "odometer_difference"
+        if supplied("distance_km") and not math.isclose(
+                finite_number(refuel["distance_km"], "distance_km", 0),
+                reference_distance, rel_tol=0, abs_tol=1e-6):
+            raise ValueError("Reported distance and odometer difference disagree.")
+    else:
+        reference_distance = finite_number(refuel.get("distance_km"), "distance_km", 0)
+        if reference_distance == 0:
+            raise ValueError("Distance between refills must be positive.")
+        distance_kind = "reported_between_refills"
     try:
         date.fromisoformat(str(refuel["date"]).strip())
     except ValueError as error:
         raise ValueError("Refill date must use YYYY-MM-DD.") from error
-    if refuel["receipt_number"] is None or not str(refuel["receipt_number"]).strip():
-        raise ValueError("Enter a receipt number or receipt-file reference.")
+    if not supplied("receipt_number") and not supplied("source_reference"):
+        raise ValueError("Enter a receipt reference or a published source-record reference.")
 
     records = []
     segments = []
@@ -144,7 +164,6 @@ def prepare_route(log_rows, refuel_rows):
         gaps = [b["time_s"] - a["time_s"] for a, b in zip(segment, segment[1:])]
         logged_seconds += segment[-1]["time_s"] - segment[0]["time_s"]
         largest_gap = max(largest_gap, *gaps)
-    odometer_distance = end - start
     elapsed = records[-1]["time_s"] - records[0]["time_s"]
     if not all(math.isfinite(value) for value in [fuel, distance, logged_seconds, elapsed]):
         raise ValueError("Route totals overflowed; check input units and magnitudes.")
@@ -156,37 +175,65 @@ def prepare_route(log_rows, refuel_rows):
         "absolute_difference_l": abs(fuel - litres),
         "relative_difference_percent": abs(fuel - litres) / litres * 100,
         "distance_from_speed_km": distance,
-        "distance_from_odometer_km": odometer_distance,
-        "distance_difference_percent": abs(distance - odometer_distance) / odometer_distance * 100,
+        "reference_distance_km": reference_distance,
+        "distance_reference_kind": distance_kind,
+        "distance_from_odometer_km": reference_distance if distance_kind == "odometer_difference" else None,
+        "distance_difference_percent": abs(distance - reference_distance) / reference_distance * 100,
         "engine_on_logged_s": logged_seconds,
-        "excluded_engine_off_s": elapsed - logged_seconds,
+        "logged_session_s": logged_seconds,
+        "excluded_gap_s": elapsed - logged_seconds,
+        "gap_interpretation": gap_interpretation,
+        "excluded_engine_off_s": elapsed - logged_seconds if gap_interpretation == "declared_engine_off" else None,
         "largest_gap_s": largest_gap,
         "initial_unlogged_s": records[0]["time_s"],
         "segment_count": len(segments),
     }
-    if any(not math.isfinite(value) for key, value in result.items() if key != "records"):
+    if any(not math.isfinite(value) for value in result.values() if isinstance(value, (int, float))):
         raise ValueError("Comparison overflowed; check refill amounts and input magnitudes.")
     return result
 
 
 def load_route_comparison(folder):
     folder = Path(folder)
-    return prepare_route(read_records(folder / "trip_log.csv", LOG_COLUMNS),
-                         read_records(folder / "refuel.csv", REFUEL_COLUMNS))
+    provenance_file = folder / "provenance.json"
+    provenance = json.loads(provenance_file.read_text()) if provenance_file.exists() else {}
+    for name, key in [("trip_log.csv", "converted_trip_log_sha256"),
+                      ("refuel.csv", "converted_refuel_sha256")]:
+        if provenance.get(key) and file_sha256(folder / name) != provenance[key]:
+            raise ValueError(f"{name} changed after import. Reimport it, or remove the old provenance for new measurements.")
+    comparison = prepare_route(read_records(folder / "trip_log.csv", LOG_COLUMNS),
+                               read_records(folder / "refuel.csv", REFUEL_CORE_COLUMNS),
+                               gap_interpretation=provenance.get("gap_interpretation", "declared_engine_off"))
+    if comparison is not None and provenance:
+        comparison["provenance"] = provenance
+    return comparison
+
+
+def file_sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def route_summary_rows(comparison):
+    published = comparison.get("provenance", {}).get("reference_kind") == "published_pump_refill"
+    distance_label = ("Distance from odometer" if comparison["distance_reference_kind"] == "odometer_difference"
+                      else "Source-reported distance between refills")
+    gap_label = ("Excluded declared engine-off time" if comparison["gap_interpretation"] == "declared_engine_off"
+                 else "Unobserved between-session time excluded (not verified engine-off)")
     labels = [
         ("Estimated fuel (all route readings)", "estimated_fuel_l", "L"),
-        ("Actual fuel purchased (full-to-full refill)", "actual_fuel_purchased_l", "L"),
+        ("Published pump-refill volume" if published else "Actual fuel purchased (full-to-full refill)", "actual_fuel_purchased_l", "L"),
         ("Signed difference (estimate minus refill)", "signed_difference_l", "L"),
         ("Absolute difference", "absolute_difference_l", "L"),
         ("Relative difference", "relative_difference_percent", "%"),
         ("Distance from speed integral", "distance_from_speed_km", "km"),
-        ("Distance from odometer", "distance_from_odometer_km", "km"),
+        (distance_label, "reference_distance_km", "km"),
         ("Distance difference", "distance_difference_percent", "%"),
         ("Largest within-segment sampling gap", "largest_gap_s", "s"),
-        ("Excluded declared engine-off time", "excluded_engine_off_s", "s"),
+        (gap_label, "excluded_gap_s", "s"),
     ]
     return [{"quantity": label, "value": comparison[key], "unit": unit}
             for label, key, unit in labels]
@@ -270,7 +317,10 @@ def main():
     else:
         for row in route_summary_rows(comparison):
             print(f"{row['quantity']}: {row['value']:.6f} {row['unit']}")
-        print("Check complete fill-to-fill coverage and every declared engine-off boundary.")
+        if comparison.get("provenance"):
+            print(comparison["provenance"].get("coverage_note", "Check source coverage."))
+        else:
+            print("Check complete fill-to-fill coverage and every declared engine-off boundary.")
     # Separate from both VED and the measured route. Never invent a refill record.
     from simulated_route import analyse_simulation
     simulation = analyse_simulation(ROOT)

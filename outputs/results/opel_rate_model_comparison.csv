@@ -1,0 +1,3 @@
+rate_model,estimated_l,published_pump_l,relative_difference_percent
+Uncorrected MAF estimate,32.74045458926457,36.22,9.606696330026026
+STFT/LTFT-corrected MAF estimate (primary),35.510696199991074,36.22,1.9583208172526925
