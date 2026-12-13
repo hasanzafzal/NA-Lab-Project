@@ -39,6 +39,7 @@ CASE_TEXT = {
 }
 FRIENDLY_COLUMNS = {
     'segment': 'Logging session', 'time_s': 'Elapsed time (seconds)',
+    'time_h': 'Elapsed time (hours)',
     'speed_kmh': 'Speed (km/h)', 'rate_lph': 'Fuel rate (L/h)',
     'fuel_rate_lph': 'Fuel rate (L/h)', 'quantity': 'What we measured',
     'value': 'Result', 'unit': 'Unit', 'litres_to_refill': 'Published refill (L)',
@@ -50,6 +51,20 @@ FRIENDLY_COLUMNS = {
     'Time (h)': 'Elapsed time (hours)', 'Vehicle Speed[km/h]': 'Speed (km/h)',
     'Fuel Rate[L/hr]': 'Fuel rate (L/h)', 'Interval (h)': 'Time since last reading (hours)',
 }
+
+
+def with_elapsed_hours(header, rows):
+    """Show the integration time units beside the original seconds, without editing CSVs."""
+    if 'time_s' not in header or 'time_h' in header:
+        return header, rows
+    index = header.index('time_s')
+    converted = []
+    for row in rows:
+        hours = float(row[index]) / 3600
+        if not math.isfinite(hours):
+            raise ValueError('Elapsed time must be finite.')
+        converted.append([*row[:index+1], str(hours), *row[index+1:]])
+    return [*header[:index+1], 'time_h', *header[index+1:]], converted
 
 
 def table_choices(case, collected):

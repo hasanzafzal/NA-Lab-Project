@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from gui.workflow import csv_page
 from gui.presentation import (CASE_NAMES, CASE_TEXT, FRIENDLY_COLUMNS,
-                              comparison_is_current, read_summary, table_choices)
+                              comparison_is_current, read_summary, table_choices,
+                              with_elapsed_hours)
 
 BG = '#f4f7fb'
 SURFACE = '#ffffff'
@@ -205,6 +206,9 @@ class TableView(ttk.Frame):
         self.filename.configure(text=f'File: {path.name}')
         try:
             header, records, more = csv_page(path, self.page)
+            if 'time_s' in header and 'time_h' not in header:
+                self.explanation.configure(text=description + ' Elapsed hours = seconds ÷ 3600; these are the time units used in the formula.')
+            header, records = with_elapsed_hours(header, records)
             columns = [str(i) for i in range(len(header))]
             self.tree.configure(columns=columns)
             for key, name in zip(columns, header):
