@@ -271,6 +271,12 @@ def main():
         for row in route_summary_rows(comparison):
             print(f"{row['quantity']}: {row['value']:.6f} {row['unit']}")
         print("Check complete fill-to-fill coverage and every declared engine-off boundary.")
+    # Separate from both VED and the measured route. Never invent a refill record.
+    from simulated_route import analyse_simulation
+    simulation = analyse_simulation(ROOT)
+    print("\nSIMULATED validation — not actual fuel purchased:")
+    for row in simulation["summary"]:
+        print(f"{row['quantity']}: {row['value']:.9f} {row['unit']}")
 
 
 if __name__ == "__main__":

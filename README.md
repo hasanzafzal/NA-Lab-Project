@@ -21,6 +21,10 @@ The notebook integrates the recorded fuel rate (L/hr) over time to estimate the 
 
 The primary estimate uses all recorded readings. The stride-5 comparison measures sampling sensitivity; it is not error against purchased fuel. A measured full-to-full comparison remains pending until the two files in `data/collected/` contain matching route and refill data. The error does not fall steadily as more readings are used; section 9 of the notebook explains why.
 
+## Simulated numerical validation
+
+The real VED result is supplemented by a separate **SIMULATED** delivery cycle, generated from declared speed/fuel formulas. Its analytically known fuel total is **0.992 L**; 5-second trapezoidal sampling gives **0.991783908 L**, an error of **0.0217835%**. This validates numerical integration under the model assumptions, not real fuel purchasing. No receipt or purchased-fuel value is fabricated. See `data/simulated/README.md`.
+
 ## Folder layout
 
 | Path | Contents |
@@ -28,7 +32,8 @@ The primary estimate uses all recorded readings. The stride-5 comparison measure
 | `notebooks/Fuel_Consumption_Analysis.ipynb` | Analysis and discussion |
 | `data/original/VED_DynamicData/` | Weekly VED measurement files |
 | `data/original/VED_Static_Data_ICE&HEV.xlsx` | Vehicle details |
-| `data/collected/` | Own route readings and refuelling receipt figure (see its README) |
+| `data/collected/` | Measured route/refill templates, currently pending |
+| `data/simulated/` | Explicitly simulated cycle and analytical model metadata |
 | `outputs/graphs/` | Drive-cycle graph |
 | `outputs/results/` | Result tables (CSV) |
 
@@ -49,6 +54,12 @@ For integration and CSV results without installing notebook dependencies:
 
 ```bash
 python3 fuel_analysis.py
+```
+
+This runs both the existing VED analysis and the separate simulated validation. The measured comparison stays pending while the collected CSVs are empty. To display the simulated-route graph after installing the project requirements:
+
+```bash
+python3 plot_simulation.py
 ```
 
 Input validation and numerical checks:

@@ -1,0 +1,7 @@
+quantity,value,unit
+Simulated trapezoidal fuel estimate (5 s samples),0.991783907750343,L
+Simulated analytical fuel reference,0.992,L
+Simulated fuel absolute numerical error,0.00021609224965701834,L
+Simulated fuel relative numerical error,0.021783492908973624,%
+Simulated distance from speed integral,7.1080246913580245,km
+Simulated analytical distance reference,7.111111111111111,km
