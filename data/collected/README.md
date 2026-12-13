@@ -27,3 +27,29 @@ If an OBD-II reader gives only mass air flow (MAF, g/s), a petrol engine's fuel 
 ## `refuel.csv`, one row
 
 Date, litres added at the second fill, both odometer readings and the receipt number.
+
+
+## Validation and running
+
+Keep `time_s` strictly increasing across the entire log; do not reset it when
+starting a new segment. Each segment needs at least two readings, including
+its engine-on boundaries. Use segment breaks only for genuine engine-off
+periods, not for missing measurements while the engine is running.
+
+Supply finite, nonnegative speeds and fuel readings. A recorded zero fuel
+rate is kept as zero. Positive refill litres, increasing odometers, an ISO
+date (`YYYY-MM-DD`) and a receipt reference are required. Both CSVs must
+cover the same full-to-full period. Do not compare your receipt with the
+unrelated VED trip, and do not use a vehicle's cumulative average L/100 km
+as instantaneous fuel consumption.
+
+Run `python3 fuel_analysis.py` from the repository root, or Run All in the
+notebook. The comparison uses all route readings and reports both fuel and
+speed/odometer distance differences, plus sampling gaps. A large distance
+difference or sampling gap calls for inspecting coverage; the code does
+not prove that every engine-on moment was logged. Full-to-full pump
+repeatability also contributes to the observed fuel difference.
+
+The files currently contain headers only. Until measured readings and a
+matching refill record are entered, the result stays **pending**. Synthetic
+values in unit tests are strictly software checks, not project measurements.

@@ -1,6 +1,4 @@
 quantity,value,unit
-Full-resolution numerical reference,0.5654757017963649,L
-Project estimate,0.5842965359636216,L
-Absolute error,0.018820834167256772,L
-Relative error,3.328318813251926,%
-Distance from speed integral,3.2060000000000004,km
+Primary estimate (all readings),0.565475701796365,L
+Distance from speed integral,3.206,km
+Consumption per 100 km,17.638044347983936,L/100 km

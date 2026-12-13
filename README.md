@@ -14,12 +14,12 @@ The notebook integrates the recorded fuel rate (L/hr) over time to estimate the 
 
 | Quantity | Value |
 |---|---|
-| Full-resolution reference | 0.5655 L |
-| Estimate using every 5th reading | 0.5843 L |
-| Relative error | 3.33 % |
+| Primary estimate, all 471 readings | 0.565476 L |
+| Stride-5 sensitivity estimate | 0.584297 L |
+| Stride-5 difference from full-resolution estimate | 3.3283 % |
 | Distance | 3.206 km |
 
-The reference is the integral of all recorded readings, not a measured refuelling amount. The error does not fall steadily as more readings are used; section 9 of the notebook explains why.
+The primary estimate uses all recorded readings. The stride-5 comparison measures sampling sensitivity; it is not error against purchased fuel. A measured full-to-full comparison remains pending until the two files in `data/collected/` contain matching route and refill data. The error does not fall steadily as more readings are used; section 9 of the notebook explains why.
 
 ## Folder layout
 
@@ -43,4 +43,18 @@ pip install -r requirements.txt
 jupyter notebook notebooks/Fuel_Consumption_Analysis.ipynb
 ```
 
-On macOS or Linux, activate with `source .venv/bin/activate`. Then choose **Run All**. The notebook uses paths relative to the `notebooks` folder and rewrites the files in `outputs/`.
+On macOS or Linux, activate with `source .venv/bin/activate`. Then choose **Run All**. The notebook can run from the root or `notebooks` folder and rewrites the files in `outputs/`.
+
+For integration and CSV results without installing notebook dependencies:
+
+```bash
+python3 fuel_analysis.py
+```
+
+Input validation and numerical checks:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+The command-line runner and notebook share `fuel_analysis.py`. Invalid data stops the comparison; empty collected files are reported as pending. Physical fill-to-fill coverage must still be checked during data collection.
