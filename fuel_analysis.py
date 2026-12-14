@@ -307,11 +307,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--collected-dir", type=Path, default=ROOT / "data/collected")
     args = parser.parse_args()
+    print("\n=== VED: SHORT RECORDED TRIP ===")
     fuel, distance, count = analyse_ved()
     print(f"VED primary estimate: {fuel:.6f} L, using all {count} readings.")
     print(f"Distance: {distance:.6f} km. This is not a purchased-fuel measurement.")
     comparison = load_route_comparison(args.collected_dir)
     write_route_results(comparison, ROOT / "outputs/results")
+    title = ("OPEL: PUBLISHED REFILL COMPARISON" if comparison and
+             comparison.get("provenance", {}).get("reference_kind") == "published_pump_refill"
+             else "ROUTE: REFILL COMPARISON")
+    print(f"\n=== {title} ===")
     if comparison is None:
         print("PENDING: both collected CSVs are empty. No measured fuel comparison is claimed.")
     else:

@@ -1,5 +1,6 @@
 """A guided desktop interface. Launch: .venv/bin/python gui/app.py"""
 import json
+from datetime import datetime
 import os
 from pathlib import Path
 import queue
@@ -605,7 +606,10 @@ class FuelApp(tk.Tk):
                  'notebook': 'Executing the notebook', 'download': 'Downloading the public source',
                  'archive': 'Inspecting the source ZIP', 'import': 'Rebuilding public input files'}
         self.status.set(names.get(action, action)+'… You can explore the tabs while this runs.')
-        self.append_log(f'\n{names.get(action, action)}\n')
+        timestamp = datetime.now().astimezone().strftime('%Y-%m-%d %H:%M:%S %Z')
+        self.append_log(f'\n{"=" * 62}\nRun started: {timestamp}\n{names.get(action, action)}\n')
+        if action in {'real', 'all'}:
+            self.append_log('Both datasets run separately below: VED first, then the refill comparison.\n')
         if action in {'real', 'all'}:
             self.result_notice.set('Calculation in progress. Any displayed results are from the previous completed run.')
         try:

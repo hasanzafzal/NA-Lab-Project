@@ -106,15 +106,22 @@ def make_plots(collected):
 
 def real_analysis(collected):
     from fuel_analysis import analyse_ved, load_route_comparison, route_summary_rows, write_route_results
+    print('\n=== VED: SHORT RECORDED TRIP ===', flush=True)
     fuel, distance, count = analyse_ved(ROOT)
     print(f'Real VED trip: {count} readings; estimated {fuel:.6f} L over {distance:.3f} km.', flush=True)
+    print('No matching pump-refill record is available for this VED trip.', flush=True)
     comparison = load_route_comparison(collected)
     write_route_results(comparison, ROOT/'outputs/results')
+    title = ('OPEL: PUBLISHED REFILL COMPARISON' if comparison and
+             comparison.get('provenance', {}).get('reference_kind') == 'published_pump_refill'
+             else 'ROUTE: REFILL COMPARISON')
+    print(f'\n=== {title} ===', flush=True)
     if comparison:
         for row in route_summary_rows(comparison):
             print(f"{row['quantity']}: {row['value']:.6f} {row['unit']}", flush=True)
     else:
         print('No refill comparison available: both input CSVs are empty.', flush=True)
+    print('\n=== GENERATING GRAPHS FOR BOTH REAL EXAMPLES ===', flush=True)
     make_plots(collected)
 
 
