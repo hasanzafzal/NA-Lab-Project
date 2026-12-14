@@ -6,7 +6,7 @@ Numerical Analysis Lab, Fall 2026, Bahria University, Islamabad.
 
 **Group:** Hasan Zahid, Hashir bin Asad, Hassan Ali
 
-For a plain-language explanation of the problem, real datasets, trapezoid calculations, CSV files, read [Project explained simply](PROJECT_EXPLAINED_SIMPLY.md).
+For a plain-language explanation of the problem, real datasets, trapezoid calculations and CSV files, read [Project explained simply](PROJECT_EXPLAINED_SIMPLY.md).
 
 ## What it does
 
@@ -34,34 +34,151 @@ The primary estimate uses all recorded readings. The stride-5 comparison measure
 | `outputs/graphs/` | Drive-cycle graph |
 | `outputs/results/` | Result tables (CSV) |
 
-## How to run
+## Clone, set up and run
 
-From the project folder:
+This is a Python project. **No separate compilation step or C/C++ compiler is needed.** Run the Python files using the project virtual environment.
 
+### Requirements
+
+- Git.
+- Python **3.10 or newer** (the project has been checked with Python 3.13).
+- A graphical desktop and Tkinter for the GUI.
+- Internet access for cloning and installing packages. The included datasets need no extra download for normal use.
+
+If the repository is private, your GitHub account must have access. Everyone creates their own `.venv`; virtual environments are not included in Git.
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/hasanzafzal/NA-Lab-Project.git
+cd NA-Lab-Project
 ```
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+
+Run all following commands from this project folder.
+
+### 2. Create and activate a virtual environment
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+**Windows PowerShell:**
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
+
+If PowerShell blocks activation, you can use the venv directly without changing your execution policy:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe gui/app.py
+```
+
+Those two commands install the requirements and launch the app; activation is optional when you use the explicit interpreter path.
+
+### 3. Install dependencies
+
+With the venv activated, use this on either platform:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+You normally do this once. Install again if `requirements.txt` changes after updating the project.
+
+### 4. Launch the desktop app
+
+```bash
+python gui/app.py
+```
+
+On Linux, you can alternatively launch with the executable script, which automatically uses the project venv:
+
+```bash
+./gui/run_gui.sh
+```
+
+Use the app in this order:
+
+1. On **Start**, choose **Opel** or **VED**, or open **Real data** and select an example.
+2. Click **Calculate real examples**. Both examples run separately.
+3. Inspect **Answer**, **Graphs**, **Data & tables**, and **How it is calculated**.
+4. For your own extra readings, open **Manual test**, choose an example, load its original readings, then add one reading or paste several. These what-if calculations keep the real datasets and verified results unchanged.
+5. Open **Tools → Check the project** to run software checks or the complete demonstration. Detailed progress and errors appear in **Tools → Activity log**.
+
+Expected results with the bundled data:
+
+| Case | Expected result |
+|---|---|
+| VED | Approximately **0.565476 L** over **3.206 km** |
+| Opel | Approximately **35.510696 L** versus **36.22 L** published refill; **1.958321%** difference |
+
+The app displays rounded numbers. Tables and exported files retain more detail. See [GUI instructions](gui/README.md) for manual-entry examples and individual controls.
+
+### 5. Run checks or calculations without the GUI
+
+With the venv activated:
+
+```bash
+python -m unittest discover -s tests -v
+python fuel_analysis.py
+```
+
+The tests should finish with **OK**. The second command calculates the VED and Opel results and writes tables under `outputs/results/`.
+
+To calculate results and generate all real-data graphs without opening a desktop window:
+
+```bash
+python gui/workflow.py all --skip-notebook
+```
+
+This runs tests, calculations and graph generation. Output graphs are saved under `outputs/graphs/`.
+
+### 6. Open the optional Jupyter notebook
+
+```bash
 jupyter notebook notebooks/Fuel_Consumption_Analysis.ipynb
 ```
 
-On macOS or Linux, activate with `source .venv/bin/activate`. Then choose **Run All**. The notebook can run from the root or `notebooks` folder and rewrites the files in `outputs/`.
+In Jupyter, choose **Restart Kernel and Run All Cells**, or its equivalent. You can also open or execute the notebook from the app's **Tools → Notebook** tab. The notebook works from the project root or `notebooks` folder.
 
-For integration and CSV results without installing notebook dependencies:
+### Next time you run the project
 
-```bash
-python3 fuel_analysis.py
-```
+You do not need to clone it, recreate the venv or reinstall unchanged requirements each time.
 
-This runs the VED analysis and the published Opel pump-refill comparison. The converted Opel CSVs are included, so normal runs need no download.
-
-Input validation and numerical checks:
+**Linux / macOS:**
 
 ```bash
-python3 -m unittest discover -s tests -v
+cd NA-Lab-Project
+source .venv/bin/activate
+python gui/app.py
 ```
 
-The command-line runner and notebook share `fuel_analysis.py`. Invalid data stops the comparison; empty collected files are reported as pending. Published logging gaps are excluded without assuming the engine was off; continuous physical coverage is not independently verified.
+**Windows PowerShell:**
+
+```powershell
+cd NA-Lab-Project
+.\.venv\Scripts\python.exe gui/app.py
+```
+
+Use the actual path to your cloned folder if your terminal starts elsewhere. Close the desktop window when finished; use `deactivate` to leave an activated venv.
+
+### Dataset availability and troubleshooting
+
+- **Do I need to download the data again?** No. The repository includes the VED files, converted Opel inputs and source metadata. The large original Opel ZIP and raw logs are excluded from Git. Fetch those only if you want to inspect the original download or rebuild the conversion; use **Tools → Manage data** or the optional commands below.
+- **`python: command not found` on Linux:** create the venv with `python3`, then activate it. Alternatively, use `.venv/bin/python gui/app.py` directly.
+- **`ModuleNotFoundError`:** install requirements with the same venv interpreter used to launch the app. Use `python -m pip install -r requirements.txt` after activation.
+- **`No module named tkinter`:** install your operating system's Tkinter package for your Python version, then relaunch the app. Tkinter is an OS/Python component, not installed by this requirements file.
+- **Creating the venv fails:** install your operating system's Python venv support, then repeat step 2.
+- **Cannot connect to a display:** launch the GUI from a graphical desktop session. The command-line workflow can run without a display.
+- **Converted CSV changed after import:** provenance checks prevent using altered public inputs with stale metadata. Rebuild from the source or use a separate custom-data folder as described in [GUI instructions](gui/README.md).
+
+The command-line runner, GUI and notebook share the validated integration code. Invalid data stops the comparison; empty comparison inputs are reported as pending. Continuous physical logging coverage is not independently verified.
 
 ## Published pump-refill comparison
 
@@ -83,14 +200,14 @@ The importer selects the earliest interval passing its declared quality and mapp
 Plot after installing requirements:
 
 ```bash
-python3 plot_actual_comparison.py
+python plot_actual_comparison.py
 ```
 
 Optional regeneration from the original download:
 
 ```bash
-python3 download_public_dataset.py
-python3 import_opel_data.py
+python download_public_dataset.py
+python import_opel_data.py
 ```
 
 Source references, hashes, mapping and field definitions are in `data/collected/provenance.json`; all candidate intervals and exclusion reasons are in `data/external/opel_corsa/interval_audit.csv`. The large original archive and raw CSVs are ignored by Git.
