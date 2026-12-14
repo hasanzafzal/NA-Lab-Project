@@ -439,3 +439,11 @@ A simple way to explain the real-data work:
 | Public Opel interval | Logged model-derived rates plus a matching published refill | 35.510696 L versus 36.22 L, a 1.958321% difference | Comparison with published pump-refill information |
 
 Both cases use the composite trapezoidal rule. Their readings and totals are kept separate. The VED sampling table compares different selections of the same recorded readings; it is not an exact-error test. The Opel discrepancy includes model, logging and refill uncertainty rather than numerical integration error alone.
+
+**19. Trying extra readings in Manual test**
+
+This app tab lets you ask: “What would the estimate become if the journey continued with these additional readings?” Choose Opel or VED and load the original readings. Then enter how many seconds pass after the final point, the new speed and the new fuel rate. Add as many points as needed, individually or by pasting multiple rows.
+
+The first added point and the final original point form a new trapezoid. More points form more trapezoids. Their fuel contributions are added to the original total. The screen shows original fuel, fuel added by the manual points, combined fuel, reading counts and all the interval calculations. A new-session option excludes the gap between sessions.
+
+These are explicitly user-entered what-if points, not new public observations. The original dataset and its verified results stay unchanged. The original Opel refill cannot validate an extended journey; a new matching refill would be needed. You can undo/reset the manual points or export the combined table separately.

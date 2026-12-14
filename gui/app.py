@@ -16,6 +16,7 @@ import shutil
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from gui.workflow import csv_page
+from gui.manual_view import ManualTestView
 from gui.presentation import (CASE_NAMES, CASE_TEXT, FRIENDLY_COLUMNS,
                               comparison_is_current, read_summary, table_choices,
                               with_elapsed_hours)
@@ -346,8 +347,10 @@ class FuelApp(tk.Tk):
         self.tabs.pack(fill='both', expand=True, padx=22)
         self.home = ttk.Frame(self.tabs, padding=22)
         self.real = ttk.Frame(self.tabs, padding=18)
+        self.manual = ManualTestView(self.tabs, lambda: self.collected.get())
         self.tools = ttk.Frame(self.tabs, padding=18)
-        for frame, text in [(self.home, 'Start'), (self.real, 'Real data'), (self.tools, 'Tools')]:
+        for frame, text in [(self.home, 'Start'), (self.real, 'Real data'),
+                            (self.manual, 'Manual test'), (self.tools, 'Tools')]:
             self.tabs.add(frame, text=text)
         self.build_home()
         self.build_real()

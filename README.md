@@ -104,3 +104,5 @@ Run the whole workflow from a single window:
 ```
 
 On Linux, `gui/run_gui.sh` also launches the application using the project venv. Choose **Real data → Calculate real examples**, then explore Answer, Graphs, Data & tables, and How it is calculated. Tools contains checks, downloads, importing and optional notebook execution. Graphs can be zoomed and CSVs paged inside the app. See [GUI instructions](gui/README.md).
+
+The **Manual test** tab lets you append one or several user-entered readings to an in-memory copy of Opel or VED. It recalculates the combined fuel and distance, displays the added trapezoid contributions, and can export a labelled test CSV. Original datasets and real-data outputs remain separate.

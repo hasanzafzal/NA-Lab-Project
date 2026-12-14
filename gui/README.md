@@ -40,3 +40,24 @@ For verification without a desktop:
 ```
 
 Desktop rendering and Jupyter launching need local socket access, which the assistant's sandbox blocks. The background calculations, generated graphs, CSV pagination and result-loading logic can be checked there.
+
+## Manual test: add your own readings
+
+Open **Manual test** next to Real data. Choose Opel or VED, then **Load original readings**. For Opel, the app uses the matching CSV folder currently selected under Manage data.
+
+Enter seconds after the current final reading, speed in km/h, and fuel rate in L/h. **Add reading + recalculate** appends a new point to an in-memory copy and immediately shows original fuel, additional fuel and combined fuel. Elapsed seconds and hours, interval widths and individual fuel contributions are visible in the tables. The first added point forms a trapezoid with the last recorded point.
+
+For example, use **Paste several readings…** and enter:
+
+```text
+60,30,2
+60,20,1
+```
+
+This adds a point 60 seconds after the old endpoint, followed by another point 60 seconds later. With the bundled data and the default continuation of the last session, the combined estimates are approximately **35.556563 L for Opel** or **0.708392 L for VED**. Two added rows give 34,040 total Opel readings or 473 VED readings.
+
+Use **Start a new logging session** when the gap should be excluded. The first point in a new session contributes no fuel until a second point is added in that session. The checkbox resets after each individual addition. Pasted rows all continue the current final session.
+
+Undo the last reading, remove all manual readings, or save the full combined CSV with each row labelled Recorded or Manual test. Each example retains its own draft during the app session. Drafts disappear on exit unless exported. Original inputs and verified Real data outputs are not overwritten, and exports to protected input/result locations are rejected.
+
+The original Opel refill covers the original recorded period. An extended manual journey needs a new matching refill before making a valid purchased-fuel comparison. This tab demonstrates how extra readings affect integration; it does not turn manual entries into recorded measurements.
