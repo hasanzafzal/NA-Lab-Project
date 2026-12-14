@@ -2,13 +2,12 @@
 import argparse
 import csv
 from datetime import datetime
-import hashlib
 import json
 import math
 from pathlib import Path
 import shutil
 
-from fuel_analysis import (ROOT,
+from fuel_analysis import (ROOT, file_sha256,
                            prepare_route, route_summary_rows, write_csv, write_route_results)
 
 SOURCE_PAGE = 'https://www.kaggle.com/datasets/pedro2025/obd2-panel-opel-2012'
@@ -138,19 +137,11 @@ def convert_interval(telemetry, dataset_id):
     return rows
 
 
-def file_hash(path):
-    digest = hashlib.sha256()
-    with Path(path).open('rb') as stream:
-        for block in iter(lambda: stream.read(1024*1024), b''):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def import_data(root=ROOT, raw_folder=None):
     root = Path(root)
-    external = root/'data/external/opel_corsa'
-    raw = Path(raw_folder) if raw_folder else external/'raw'
-    telemetry, history_path = raw/'dataset.csv', raw/'refueling_history.csv'
+    external = root / 'data/external/opel_corsa'
+    raw = Path(raw_folder) if raw_folder else external / 'raw'
+    telemetry, history_path = raw / 'dataset.csv', raw / 'refueling_history.csv'
     with history_path.open(newline='', encoding='utf-8-sig') as stream:
         refills = list(csv.DictReader(stream))
     audit, history = audit_intervals(telemetry, refills)
@@ -159,7 +150,7 @@ def import_data(root=ROOT, raw_folder=None):
         raise ValueError('No interval passed the declared quality/mapping checks. No CSVs were populated.')
     selected = eligible[0]
     tank, source_id = selected['dataset_segment_id'], selected['refueling_segment_id']
-    closing, opening = history[source_id], history[source_id-1]
+    closing, opening = history[source_id], history[source_id - 1]
     rows = convert_interval(telemetry, tank)
     source_reference = f'refueling_history.csv:Lp={closing["Lp"]};Segment_id={source_id}'
     refill = {'date': source_date(closing['Data']).isoformat(), 'litres_to_refill': closing['Refueling'],
@@ -169,21 +160,21 @@ def import_data(root=ROOT, raw_folder=None):
     # Baseline uncorrected MAF estimate is reported too; never adjusted to match the pump.
     baseline_rows = [dict(row, fuel_rate_lph=row['uncorrected_fuel_rate_lph']) for row in rows]
     baseline = prepare_route(baseline_rows, [refill], gap_interpretation='unobserved_logging_gaps')
-    collected = root/'data/collected'
-    provenance_path = collected/'provenance.json'
-    if (collected/'trip_log.csv').exists():
-        with (collected/'trip_log.csv').open(newline='') as stream:
+    collected = root / 'data/collected'
+    provenance_path = collected / 'provenance.json'
+    if (collected / 'trip_log.csv').exists():
+        with (collected / 'trip_log.csv').open(newline='', encoding='utf-8-sig') as stream:
             existing = next(csv.DictReader(stream), None)
         if existing and (not provenance_path.exists() or
-                         json.loads(provenance_path.read_text()).get('importer') != 'import_opel_data.py'):
+                         json.loads(provenance_path.read_text(encoding='utf-8')).get('importer') != 'import_opel_data.py'):
             raise ValueError('Collected measurements already exist; refusing to overwrite them.')
-    inventory_path = external/'inventory.json'
-    inventory = json.loads(inventory_path.read_text()) if inventory_path.exists() else {}
+    inventory_path = external / 'inventory.json'
+    inventory = json.loads(inventory_path.read_text(encoding='utf-8')) if inventory_path.exists() else {}
     provenance = {
         'importer': 'import_opel_data.py', 'source_type': 'published_real_obd_and_refill_data',
         'reference_kind': 'published_pump_refill', 'source_page': SOURCE_PAGE,
         'author': 'Pedro Cuisinier (pedro2025)', 'archive_sha256': inventory.get('archive_sha256'),
-        'telemetry_sha256': file_hash(telemetry), 'refueling_history_sha256': file_hash(history_path),
+        'telemetry_sha256': file_sha256(telemetry), 'refueling_history_sha256': file_sha256(history_path),
         'dataset_segment_id': tank, 'refueling_segment_id': source_id, 'source_reference': source_reference,
         'mapping': 'Source documentation explicitly maps dataset tank 25 to refill ID 27 (+2). Selected mapping additionally checked against refill dates, reported distance and published corrected integral.',
         'selection_rule': 'Earliest dataset interval passing all declared finite/order/session, complete corrected-rate, date, distance and published-integral checks. Not selected by fuel agreement with the pump.',
@@ -206,26 +197,26 @@ def import_data(root=ROOT, raw_folder=None):
     }
     collected.mkdir(parents=True, exist_ok=True)
     external.mkdir(parents=True, exist_ok=True)
-    write_csv(collected/'trip_log.csv', rows, list(rows[0]))
-    write_csv(collected/'refuel.csv', [refill], list(refill))
-    provenance['converted_trip_log_sha256'] = file_hash(collected/'trip_log.csv')
-    provenance['converted_refuel_sha256'] = file_hash(collected/'refuel.csv')
-    provenance_path.write_text(json.dumps(provenance, indent=2)+'\n')
-    write_csv(external/'interval_audit.csv', audit, list(audit[0]))
-    shutil.copy2(history_path, external/'refueling_history.csv')
+    write_csv(collected / 'trip_log.csv', rows, list(rows[0]))
+    write_csv(collected / 'refuel.csv', [refill], list(refill))
+    provenance['converted_trip_log_sha256'] = file_sha256(collected / 'trip_log.csv', normalize_crlf=True)
+    provenance['converted_refuel_sha256'] = file_sha256(collected / 'refuel.csv', normalize_crlf=True)
+    provenance_path.write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
+    write_csv(external / 'interval_audit.csv', audit, list(audit[0]))
+    shutil.copy2(history_path, external / 'refueling_history.csv')
     comparison['provenance'] = provenance
-    write_route_results(comparison, root/'outputs/results')
+    write_route_results(comparison, root / 'outputs/results')
     variants = [{'rate_model': 'Uncorrected MAF estimate', 'estimated_l': baseline['estimated_fuel_l'],
                  'published_pump_l': comparison['actual_fuel_purchased_l'],
                  'relative_difference_percent': baseline['relative_difference_percent']},
                 {'rate_model': 'STFT/LTFT-corrected MAF estimate (primary)', 'estimated_l': comparison['estimated_fuel_l'],
                  'published_pump_l': comparison['actual_fuel_purchased_l'],
                  'relative_difference_percent': comparison['relative_difference_percent']}]
-    write_csv(root/'outputs/results/opel_rate_model_comparison.csv', variants, list(variants[0]))
+    write_csv(root / 'outputs/results/opel_rate_model_comparison.csv', variants, list(variants[0]))
     if inventory:
         inventory['status'] = 'DOWNLOADED_SELECTED_INTERVAL_VALIDATED'
         inventory['conversion_status'] = f'Selected telemetry tank {tank}, refill ID {source_id}; see data/collected/provenance.json. Continuous physical coverage is not independently verified.'
-        inventory_path.write_text(json.dumps(inventory, indent=2)+'\n')
+        inventory_path.write_text(json.dumps(inventory, indent=2) + '\n', encoding='utf-8')
     return comparison
 
 

@@ -5,6 +5,12 @@ import math
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_COLLECTED = (ROOT / 'data/collected').resolve()
+
+
+def is_default_collected(collected, root=ROOT):
+    """Return True when collected points to the bundled public data folder."""
+    return Path(collected).resolve() == (Path(root) / 'data/collected').resolve()
 
 
 def read_summary(path):
@@ -21,11 +27,12 @@ def read_summary(path):
 
 
 def comparison_is_current(collected, root=ROOT):
-    state = Path(root)/'outputs/gui_run.json'
+    state = Path(root) / 'outputs/gui_run.json'
     try:
         if state.exists():
-            return Path(json.loads(state.read_text())['collected_dir']).resolve() == Path(collected).resolve()
-        return Path(collected).resolve() == Path(root)/'data/collected'
+            saved = json.loads(state.read_text(encoding='utf-8'))['collected_dir']
+            return Path(saved).resolve() == Path(collected).resolve()
+        return is_default_collected(collected, root)
     except (OSError, ValueError, KeyError, TypeError):
         return False
 
@@ -77,7 +84,7 @@ def table_choices(case, collected):
             '3. Fuel estimate vs refill (result)': (results/'fuel_actual_comparison.csv', 'The fuel estimate comes from trapezoids. The refill volume is supplied separately for comparison.'),
             '4. Readings used in the calculation': (results/'own_route_validated_readings.csv', 'Simplified readings used by the calculation. The historical filename does not mean our group collected them.'),
         }
-        if Path(collected).resolve() == ROOT/'data/collected':
+        if is_default_collected(collected):
             choices['5. Corrected vs uncorrected fuel rates'] = (
                 results/'opel_rate_model_comparison.csv',
                 'Both estimates use the same published refill. Corrections are supplied by the source; we did not tune rates to match the pump.')

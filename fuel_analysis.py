@@ -196,10 +196,10 @@ def prepare_route(log_rows, refuel_rows, *, gap_interpretation="declared_engine_
 def load_route_comparison(folder):
     folder = Path(folder)
     provenance_file = folder / "provenance.json"
-    provenance = json.loads(provenance_file.read_text()) if provenance_file.exists() else {}
+    provenance = json.loads(provenance_file.read_text(encoding="utf-8")) if provenance_file.exists() else {}
     for name, key in [("trip_log.csv", "converted_trip_log_sha256"),
                       ("refuel.csv", "converted_refuel_sha256")]:
-        if provenance.get(key) and file_sha256(folder / name) != provenance[key]:
+        if provenance.get(key) and file_sha256(folder / name, normalize_crlf=True) != provenance[key]:
             raise ValueError(f"{name} changed after import. Reimport it, or remove the old provenance for new measurements.")
     comparison = prepare_route(read_records(folder / "trip_log.csv", LOG_COLUMNS),
                                read_records(folder / "refuel.csv", REFUEL_CORE_COLUMNS),
@@ -209,11 +209,24 @@ def load_route_comparison(folder):
     return comparison
 
 
-def file_sha256(path):
+def file_sha256(path, *, normalize_crlf=False):
+    """Compute SHA-256 of a file, optionally normalizing CRLF line endings to LF."""
     digest = hashlib.sha256()
+    pending_cr = False
     with Path(path).open("rb") as stream:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
+            if normalize_crlf:
+                if pending_cr:
+                    if not block.startswith(b"\n"):
+                        digest.update(b"\r")
+                    pending_cr = False
+                if block.endswith(b"\r"):
+                    pending_cr = True
+                    block = block[:-1]
+                block = block.replace(b"\r\n", b"\n")
             digest.update(block)
+    if pending_cr:
+        digest.update(b"\r")
     return digest.hexdigest()
 
 
@@ -260,21 +273,30 @@ def write_route_results(comparison, results_folder):
     write_csv(normalized, comparison["records"], ["segment", "time_s", "speed_kmh", "rate_lph"])
 
 
-def analyse_ved(root=ROOT):
+def load_ved_trip(root=ROOT, vehicle_id="119", trip_id="1025"):
+    """Load and validate a single VED trip sorted by strictly nonnegative timestamps."""
     root = Path(root)
     path = root / "data/original/VED_DynamicData/VED_180808_week.csv"
+    vehicle_key = str(vehicle_id)
+    trip_key = str(trip_id)
     selected = []
     with path.open(newline="", encoding="utf-8-sig") as file:
         for row in csv.DictReader(file):
-            if row["VehId"] == "119" and row["Trip"] == "1025":
+            if row["VehId"] == vehicle_key and row["Trip"] == trip_key:
                 selected.append(row)
     if not selected:
-        raise ValueError("VED vehicle 119, trip 1025 was not found.")
+        raise ValueError(f"VED vehicle {vehicle_key}, trip {trip_key} was not found.")
     selected.sort(key=lambda row: finite_number(row["Timestamp(ms)"], "VED timestamp", 0))
     timestamps = [finite_number(row["Timestamp(ms)"], "VED timestamp", 0) for row in selected]
-    time = [(value - timestamps[0]) / 3_600_000 for value in timestamps]
     speed = [finite_number(row["Vehicle Speed[km/h]"], "VED speed", 0) for row in selected]
     rate = [finite_number(row["Fuel Rate[L/hr]"], "VED fuel rate", 0) for row in selected]
+    return path, timestamps, speed, rate
+
+
+def analyse_ved(root=ROOT):
+    root = Path(root)
+    _, timestamps, speed, rate = load_ved_trip(root)
+    time = [(value - timestamps[0]) / 3_600_000 for value in timestamps]
     fuel = composite_trapezoidal(time, rate)
     distance = composite_trapezoidal(time, speed)
     if fuel <= 0 or distance <= 0:

@@ -5,8 +5,6 @@ periods and logging coverage must be inspected from the actual downloaded files.
 """
 import argparse
 import csv
-import hashlib
-import io
 import json
 from pathlib import Path, PurePosixPath
 import shutil
@@ -15,7 +13,7 @@ import urllib.error
 import urllib.request
 import zipfile
 
-ROOT = Path(__file__).resolve().parent
+from fuel_analysis import ROOT, file_sha256
 SOURCE_PAGE = "https://www.kaggle.com/datasets/pedro2025/obd2-panel-opel-2012"
 DOWNLOAD_URL = "https://www.kaggle.com/api/v1/datasets/download/pedro2025/obd2-panel-opel-2012"
 DEFAULT_FOLDER = ROOT / "data/external/opel_corsa"
@@ -78,15 +76,11 @@ def inspect_archive(archive, folder):
             files.append(info)
     if not any('columns' in item for item in files):
         raise ValueError("No CSV files were found. The source archive may have changed.")
-    digest = hashlib.sha256()
-    with archive.open('rb') as source:
-        for block in iter(lambda: source.read(1024*1024), b''):
-            digest.update(block)
     manifest = {
         "status": "DOWNLOADED_AND_INVENTORIED_NOT_YET_VALIDATED",
         "source_page": SOURCE_PAGE,
         "download_url": DOWNLOAD_URL,
-        "archive_sha256": digest.hexdigest(),
+        "archive_sha256": file_sha256(archive),
         "scope": "Candidate Opel Corsa telemetry plus reported pump-refill history; not the VED vehicle.",
         "conversion_status": "No measured CSVs populated. Verify file definitions, matching interval, units and logging coverage first.",
         "files": files,

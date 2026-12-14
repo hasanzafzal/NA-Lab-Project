@@ -73,6 +73,33 @@ class PublishedReferenceTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'changed after import'):
                 load_route_comparison(converted)
 
+    def test_crlf_line_endings_pass_provenance_check_while_edits_fail(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            raw = root / 'raw'
+            history = [
+                dict(Lp=0, Segment_id=2, Data='01-01-2025', Refueling=1, Total_km=1, Trapez_l=1),
+                dict(Lp=1, Segment_id=3, Data='02-01-2025', Refueling=10, Total_km=1, Trapez_l=1),
+            ]
+            write_csv(raw / 'refueling_history.csv', history, list(history[0]))
+            rows = [
+                dict(timestamp=f'2025-01-01 12:00:0{s}', segment_id=1, segment_file='1_01',
+                     FUEL_USAGE_ML_MIN=30000, REAL_FUEL_USAGE_ML_MIN=60000, SPEED=3600)
+                for s in [0, 1]
+            ]
+            write_csv(raw / 'dataset.csv', rows, list(rows[0]))
+            import_data(root, raw)
+            converted = root / 'data/collected'
+            for name in ['trip_log.csv', 'refuel.csv']:
+                path = converted / name
+                path.write_bytes(path.read_bytes().replace(b'\n', b'\r\n'))
+            loaded = load_route_comparison(converted)
+            self.assertAlmostEqual(loaded['estimated_fuel_l'], 1)
+            path = converted / 'refuel.csv'
+            path.write_bytes(path.read_bytes() + b'\r\n')
+            with self.assertRaisesRegex(ValueError, 'changed after import'):
+                load_route_comparison(converted)
+
 
 if __name__ == '__main__':
     unittest.main()
